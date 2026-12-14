@@ -1,0 +1,13 @@
+{
+  "name": "prisma-renders",
+  "private": true,
+  "description": "3D-рендеры товаров для сайта PRISMA",
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^26.1.0",
+    "three": "^0.187.0"
+  }
+}

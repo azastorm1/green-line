@@ -1,0 +1,3 @@
+# инструменты для 3D-рендеров: зависимости и черновые превью не нужны в репозитории
+tools/renders/node_modules/
+tools/renders/preview/

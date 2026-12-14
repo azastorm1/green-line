@@ -1,0 +1,67 @@
+﻿// Рендер картинок товаров: node render.mjs [имя или начало имени ...]
+// Без аргументов рендерит все сцены из scenes.js в ../../assets/img/p/<имя>.webp
+// PREVIEW=1 — уменьшенные картинки в папку preview/ (для быстрой проверки); DEBUG=1 — подробные ошибки
+import http from 'node:http';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { extname, join, dirname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const PREVIEW = process.env.PREVIEW === '1';
+const DEBUG = process.env.DEBUG === '1';
+const OUT = PREVIEW ? join(ROOT, 'preview') : resolve(ROOT, '../../assets/img/p');
+const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const only = process.argv.slice(2);
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8' };
+const server = http.createServer(async (req, res) => {
+  try {
+    const p = decodeURIComponent(new URL(req.url, 'http://local').pathname);
+    const file = resolve(join(ROOT, p === '/' ? 'studio.html' : p));
+    if (!file.startsWith(ROOT + sep)) { res.writeHead(403).end(); return; }
+    const data = await readFile(file);
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' }).end(data);
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/studio.html`;
+
+const browser = await puppeteer.launch({
+  executablePath: CHROME,
+  headless: true,
+  args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--window-size=800,800'],
+});
+let failed = 0;
+try {
+  const page = await browser.newPage();
+  page.on('console', (m) => {
+    const t = m.text();
+    if ((m.type() === 'error' || m.type() === 'warn') && !/GPU stall|favicon|404/.test(t)) console.log('[page]', t);
+  });
+  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  await page.goto(url);
+  await page.waitForFunction('window.studioReady === true', { timeout: 120000 });
+  const names = await page.evaluate(() => Object.keys(window.SCENES));
+  const todo = only.length ? names.filter((n) => only.some((o) => n === o || n.startsWith(o))) : names;
+  if (!todo.length) console.log('Нет сцен для:', only.join(' '));
+  await mkdir(OUT, { recursive: true });
+  for (const name of todo) {
+    const t = Date.now();
+    try {
+      const dataUrl = await page.evaluate(async (n, pv) => {
+        try { return await window.renderScene(n, pv); } catch (e) { throw new Error(e.stack || e.message); }
+      }, name, PREVIEW);
+      const buf = Buffer.from(dataUrl.split(',')[1], 'base64');
+      await writeFile(join(OUT, name + '.webp'), buf);
+      console.log(`${name}  ${(buf.length / 1024).toFixed(0)} KB  ${Date.now() - t} ms`);
+    } catch (e) {
+      failed++;
+      console.log(`${name}  ОШИБКА: ${e.message.split('\n').slice(0, DEBUG ? 8 : 1).join('\n')}`);
+    }
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+process.exitCode = failed ? 1 : 0;

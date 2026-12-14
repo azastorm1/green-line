@@ -3,216 +3,103 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PRISMA — магазин аксессуаров будущего</title>
-<meta name="description" content="Часы, очки, украшения и сумки с 3D-просмотром и AR-примеркой.">
+<title>PRISMA — гаджеты и аксессуары</title>
+<meta name="description" content="Наушники, колонки, смарт-часы, повербанки, зарядки, чехлы и другие аксессуары. Заказ через Telegram.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4 29 28H3z' fill='%23111'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- ?v= — номер версии: увеличивайте после правок в assets/, чтобы браузеры не показывали старые файлы из кэша -->
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
-<div style="overflow: hidden">
 
 <!-- ШАПКА -->
-<header style="position: relative; z-index: 5; max-width: 1360px; margin: 16px auto 0; padding: 0 32px">
-  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 12px 12px 24px; border-radius: 28px; background: rgba(255,255,255,.75); border: 1px solid #FFFFFF; box-shadow: 0 10px 30px rgba(20,30,70,.08)">
-    <a href="#top" style="display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 22px; letter-spacing: 1px; text-decoration: none"><span class="holo" style="width: 26px; height: 26px; clip-path: polygon(50% 0, 100% 100%, 0 100%)"></span>PRISMA</a>
-    <nav aria-label="Основное меню" style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px; font-weight: 500">
-      <a href="#showcase" style="text-decoration: none">Витрина</a>
-      <a href="#ar" style="text-decoration: none">AR-примерка</a>
-      <a href="#collection" style="text-decoration: none">Коллекция</a>
-      <a href="#catalog" style="text-decoration: none">Каталог</a>
+<header class="top">
+  <div class="wrap">
+    <a href="#top" class="logo"><i aria-hidden="true"></i>PRISMA</a>
+    <nav class="nav" aria-label="Основное меню">
+      <a href="#catalog">Каталог</a>
+      <a href="#how">Как заказать</a>
+      <a href="#contacts">Контакты</a>
     </nav>
-    <button type="button" id="cartOpen" aria-haspopup="dialog" aria-controls="cart" aria-expanded="false" style="height: 44px; padding: 0 20px; border-radius: 22px; border: none; background: #0A0B0F; color: #FFFFFF; font-family: Onest, sans-serif; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7h14l-1.5 12h-11z"/><path d="M9 7a3 3 0 016 0"/></svg>Корзина · <span id="cartCount">0</span></button>
+    <button type="button" id="cartOpen" class="cart-btn" aria-haspopup="dialog" aria-controls="cart" aria-expanded="false">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+      Корзина <span id="cartCount" class="count">0</span>
+    </button>
   </div>
 </header>
 
+<main>
 <!-- ПЕРВЫЙ ЭКРАН -->
-<section id="top" style="position: relative; padding: 0 32px; background-image: radial-gradient(#C9CEDA 1px, transparent 1px); background-size: 26px 26px">
-  <div style="position: relative; max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 60px 0 40px">
-    <div style="flex: 1 1 480px; min-width: 0; position: relative; z-index: 2">
-      <p class="mono" style="margin: 0 0 24px; display: inline-flex; gap: 10px; align-items: center; padding: 8px 14px; border-radius: 8px; background: #FFFFFF; border: 1px solid #DCE0E8; font-size: 13px; color: #2D5BFF"><span style="width: 8px; height: 8px; border-radius: 4px; background: #2D5BFF"></span>v.2026 · 3D + AR магазин</p>
-      <h1 style="margin: 0; font-weight: 900; font-size: clamp(44px, 6.4vw, 100px); line-height: .92; letter-spacing: -3px">Аксессуары, которые можно <span class="holo-text">примерить сквозь экран</span></h1>
-      <p style="margin: 30px 0 38px; font-size: 19px; line-height: 1.6; color: #4A5060; max-width: 500px">Каждая вещь в PRISMA — точная 3D-модель. Крути её, рассматривай вблизи и примеряй через камеру телефона. Без фото «для примера».</p>
-      <div style="display: flex; flex-wrap: wrap; gap: 14px">
-        <a href="#ar" style="height: 60px; padding: 0 32px; border-radius: 30px; background: #2D5BFF; color: #FFFFFF; font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; gap: 10px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>Примерить в AR</a>
-        <a href="#showcase" style="height: 60px; padding: 0 32px; border-radius: 30px; background: #FFFFFF; border: 1px solid #DCE0E8; font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; text-decoration: none">Цифровая витрина</a>
+<section id="top" class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <p class="eyebrow">Электроника и аксессуары · Ташкент</p>
+      <h1>Гаджеты и аксессуары на каждый день</h1>
+      <p class="lead">Наушники, колонки, смарт-часы, повербанки, зарядки и чехлы. Соберите корзину — заказ придёт нам в Telegram, а менеджер подтвердит цену и наличие.</p>
+      <div class="hero-actions">
+        <a href="#catalog" class="btn">Перейти в каталог</a>
+        <a href="#contacts" class="btn btn-ghost" data-tg>Написать в Telegram</a>
       </div>
     </div>
-
-    <div class="hero-stage" style="flex: 1 1 560px; height: 680px; perspective: 1400px; perspective-origin: 50% 35%; position: relative">
-      <div class="p3d" id="capsule" style="position: absolute; left: 50%; top: 80px; width: 300px; height: 380px; margin-left: -150px; animation: slow 30s linear infinite">
-        <div style="position: absolute; left: 0; top: 230px; width: 300px; height: 300px; border-radius: 50%; transform: rotateX(90deg); border: 2px solid #2D5BFF; background: radial-gradient(circle, rgba(45,91,255,.35), rgba(45,91,255,0) 70%)"></div>
-        <div style="position: absolute; left: 0; top: -150px; width: 300px; height: 300px; border-radius: 50%; transform: rotateX(90deg); border: 1px solid rgba(45,91,255,.4)"></div>
-      </div>
-      <div class="p3d" style="position: absolute; left: 50%; top: 130px; width: 200px; height: 200px; margin-left: -100px; animation: hover 5s ease-in-out infinite">
-        <div class="spin" style="width: 200px; height: 200px; position: relative">
-          <div style="position: absolute; left: 68px; top: -40px; width: 64px; height: 280px; border-radius: 18px; background: #1A1C24"></div>
-          <div style="position: absolute; inset: 30px; border-radius: 50%; border: 10px solid #B8BCC6; background: #0A0B0F; transform: translateZ(18px)"></div>
-          <div style="position: absolute; left: 99px; top: 54px; width: 3px; height: 48px; background: #2D5BFF; transform: translateZ(20px)"></div>
-          <div style="position: absolute; left: 100px; top: 98px; width: 40px; height: 3px; background: #FFFFFF; transform: translateZ(20px)"></div>
-        </div>
-      </div>
-      <div style="position: absolute; left: 50%; top: 80px; width: 340px; height: 380px; margin-left: -170px; pointer-events: none">
-        <div style="position: absolute; left: 0; right: 0; height: 2px; background: #2D5BFF; box-shadow: 0 0 24px 6px rgba(45,91,255,.45); animation: scan 4s ease-in-out infinite"></div>
-      </div>
-      <div class="p3d" style="position: absolute; left: 50%; top: 520px; width: 420px; height: 1px; margin-left: -210px">
-        <div style="position: absolute; left: 0; top: -210px; width: 420px; height: 420px; border-radius: 50%; border: 1px dashed #9AA6C4; transform: rotateX(90deg)"></div>
-        <div style="position: absolute; left: 60px; top: -150px; width: 300px; height: 300px; border-radius: 50%; border: 2px solid #2D5BFF; animation: pulse 3s ease-out infinite"></div>
-      </div>
-      <div id="callouts"></div>
+    <div class="hero-img">
+      <img src="assets/img/p/hero.webp" alt="Наушники, смарт-часы и портативная колонка" width="1260" height="900" fetchpriority="high">
     </div>
   </div>
 </section>
 
-<!-- БЕГУЩАЯ СТРОКА -->
-<section aria-label="Бегущая строка" style="background: #0A0B0F; color: #FFFFFF; padding: 22px 0; overflow: hidden">
-  <div id="marquee" style="display: flex; width: max-content; animation: marq 30s linear infinite; font-weight: 800; font-size: 30px; letter-spacing: -0.5px; white-space: pre"></div>
-</section>
-
-<!-- ЦИФРОВАЯ ВИТРИНА -->
-<section id="showcase" style="max-width: 1360px; margin: 0 auto; padding: 100px 32px 80px">
-  <div style="display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 10px">
-    <div>
-      <p class="mono" style="margin: 0 0 14px; font-size: 13px; color: #2D5BFF">01 / Цифровая витрина</p>
-      <h2 style="margin: 0; font-weight: 900; font-size: clamp(38px, 5vw, 72px); line-height: .95; letter-spacing: -2px">Витрина, которая <br>следит за взглядом</h2>
-    </div>
-    <p style="margin: 0; max-width: 380px; font-size: 16px; line-height: 1.6; color: #4A5060">Веди курсором — стеллаж поворачивается. Нажми на вещь: она поднимется с полки, а справа откроется её паспорт.</p>
-  </div>
-  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px">
-    <div class="stage" id="stage">
-      <div class="stand-wrap p3d">
-        <div class="p3d" id="stand" style="width: 900px; height: 644px; position: relative; transition: transform .35s ease-out; transform: translateZ(-120px) rotateX(-4deg) rotateY(-12deg)">
-          <div style="position: absolute; left: 0; top: 0; width: 900px; height: 600px; transform: translateZ(-300px); background-color: #F7F8FB; background-image: linear-gradient(#E1E5EE 1px, transparent 1px), linear-gradient(90deg, #E1E5EE 1px, transparent 1px); background-size: 40px 40px; border: 1px solid #D6DBE6"></div>
-          <div style="position: absolute; left: 0; top: 0; width: 300px; height: 600px; transform-origin: 0 50%; transform: rotateY(90deg); background: linear-gradient(90deg, #E3E7EF, #F4F6FA)"></div>
-          <div style="position: absolute; left: 900px; top: 0; width: 300px; height: 600px; transform-origin: 0 50%; transform: rotateY(90deg); background: linear-gradient(90deg, #E3E7EF, #F4F6FA)"></div>
-          <div style="position: absolute; left: 0; top: 0; width: 900px; height: 300px; transform-origin: 50% 0; transform: rotateX(-90deg); background: #E8EBF2"></div>
-          <!-- полки и товары добавляются из assets/app.js -->
-          <div class="mono" style="position: absolute; left: -20px; top: 600px; width: 940px; height: 44px; background: #FFFFFF; border-top: 1px solid #D6DBE6; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; font-size: 12px; color: #6A7080"><span>PRISMA / STAND-01</span><span style="color: #2D5BFF">● online · 9 моделей</span></div>
-          <div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 900px; height: 600px; pointer-events: none; transform: translateZ(2px); border: 1px solid rgba(255,255,255,.9); background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.35) 38%, rgba(255,255,255,0) 46%)"></div>
-        </div>
+<!-- КАТАЛОГ (товары — в assets/products.js) -->
+<section id="catalog" class="catalog">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Каталог</h2>
+      <div class="search">
+        <label for="search" class="sr-only">Поиск по каталогу</label>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Поиск: наушники, hoco, iPhone 15…" autocomplete="off">
       </div>
     </div>
-    <aside aria-label="Паспорт товара" style="flex: 1 1 300px; max-width: 380px; padding: 28px; border-radius: 28px; background: #FFFFFF; border: 1px solid #DCE0E8; box-shadow: 0 20px 50px rgba(20,30,70,.08)">
-      <div class="mono" style="display: flex; justify-content: space-between; font-size: 12px; color: #6A7080"><span>ПАСПОРТ</span><span id="selCode" style="color: #2D5BFF"></span></div>
-      <h3 id="selName" style="margin: 14px 0 0; font-weight: 900; font-size: 34px; letter-spacing: -1px; line-height: 1"></h3>
-      <p id="selText" style="margin: 12px 0 0; font-size: 15px; line-height: 1.6; color: #4A5060"></p>
-      <div class="mono" style="margin-top: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 12px">
-        <div style="padding: 12px; border-radius: 12px; background: #F2F4F8"><div style="color: #6A7080">Категория</div><div id="selCat" style="margin-top: 4px; font-weight: 500"></div></div>
-        <div style="padding: 12px; border-radius: 12px; background: #F2F4F8"><div style="color: #6A7080">Полка</div><div style="margin-top: 4px; font-weight: 500">№ <span id="selShelf"></span></div></div>
-        <div style="padding: 12px; border-radius: 12px; background: #F2F4F8"><div style="color: #6A7080">3D-модель</div><div style="margin-top: 4px; font-weight: 500">360°</div></div>
-        <div style="padding: 12px; border-radius: 12px; background: #F2F4F8"><div style="color: #6A7080">AR-примерка</div><div style="margin-top: 4px; font-weight: 500; color: #2D5BFF">доступна</div></div>
-      </div>
-      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 22px">
-        <span style="font-size: 14px; color: #6A7080">Цена</span>
-        <span id="selPrice" style="font-weight: 900; font-size: 26px"></span>
-      </div>
-      <div style="display: flex; gap: 10px; margin-top: 18px">
-        <button type="button" id="selAdd" class="add-to-cart" style="flex: 1; height: 56px; border-radius: 28px; border: none; background: #0A0B0F; color: #FFFFFF; font-family: Onest, sans-serif; font-weight: 700; font-size: 16px; cursor: pointer">В корзину</button>
-        <a href="#ar" aria-label="Примерить в AR" style="width: 56px; height: 56px; border-radius: 28px; background: #2D5BFF; color: #FFFFFF; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg></a>
-      </div>
-    </aside>
+    <div id="filters" class="chips" role="group" aria-label="Категории"></div>
+    <div id="grid" class="grid"></div>
+    <div id="gridEmpty" class="grid-empty" hidden>
+      <p>Ничего не нашлось. Попробуйте другой запрос.</p>
+      <button type="button" id="resetSearch" class="btn btn-ghost">Показать все товары</button>
+    </div>
+    <p class="disclaimer">Изображения — 3D-визуализации: форма и цвет показаны приблизительно. Характеристики и цену уточняйте у менеджера.</p>
   </div>
 </section>
 
-<!-- AR-ПРИМЕРКА -->
-<section id="ar" style="background: #0A0B0F; color: #FFFFFF">
-  <div style="max-width: 1360px; margin: 0 auto; padding: 110px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 60px">
-    <div style="flex: 1 1 480px; min-width: 0">
-      <p class="mono" style="margin: 0 0 14px; font-size: 13px; color: #7FA0FF">02 / AR-примерка</p>
-      <h2 style="margin: 0; font-weight: 900; font-size: clamp(38px, 5vw, 72px); line-height: .95; letter-spacing: -2px">Зеркало — <span class="holo-text">в твоём телефоне</span></h2>
-      <p style="margin: 26px 0 36px; font-size: 18px; line-height: 1.6; color: #A8AEBD; max-width: 480px">Наведи камеру — и очки окажутся на лице, а часы на запястье. Сравни несколько моделей за минуту, не выходя из дома.</p>
-      <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px">
-        <li style="display: flex; gap: 18px; align-items: center; padding: 18px 20px; border-radius: 18px; border: 1px solid #23262F"><span class="mono" style="font-size: 14px; color: #7FA0FF">01</span><span style="font-size: 17px; font-weight: 500">Выбери вещь и нажми «Примерить в AR»</span></li>
-        <li style="display: flex; gap: 18px; align-items: center; padding: 18px 20px; border-radius: 18px; border: 1px solid #23262F"><span class="mono" style="font-size: 14px; color: #7FA0FF">02</span><span style="font-size: 17px; font-weight: 500">Наведи камеру на лицо или запястье</span></li>
-        <li style="display: flex; gap: 18px; align-items: center; padding: 18px 20px; border-radius: 18px; border: 1px solid #23262F"><span class="mono" style="font-size: 14px; color: #7FA0FF">03</span><span style="font-size: 17px; font-weight: 500">Сравни модели и добавь лучшую в корзину</span></li>
-      </ol>
-    </div>
-    <div style="flex: 1 1 420px; height: 640px; perspective: 1200px; display: grid; place-items: center">
-      <div class="p3d" style="width: 300px; height: 600px; position: relative; transform: rotateY(-22deg) rotateX(8deg) rotateZ(2deg)">
-        <div style="position: absolute; inset: 0; border-radius: 48px; background: #1A1C24; transform: translateZ(-12px)"></div>
-        <div style="position: absolute; inset: 0; border-radius: 48px; background: #2A2D38; padding: 12px">
-          <div style="position: relative; width: 100%; height: 100%; border-radius: 38px; overflow: hidden; background: linear-gradient(180deg, #3A3F52, #1D2030)">
-            <div style="position: absolute; left: 70px; top: 150px; width: 136px; height: 180px; border-radius: 68px 68px 60px 60px; background: #C9B7A6"></div>
-            <div style="position: absolute; left: 30px; top: 330px; width: 216px; height: 260px; border-radius: 100px 100px 0 0; background: #4A5068"></div>
-            <div style="position: absolute; left: 54px; top: 196px; width: 64px; height: 48px; border-radius: 50%; border: 6px solid #0A0B0F; background: rgba(45,91,255,.35)"></div>
-            <div style="position: absolute; left: 158px; top: 196px; width: 64px; height: 48px; border-radius: 50%; border: 6px solid #0A0B0F; background: rgba(45,91,255,.35)"></div>
-            <div style="position: absolute; left: 116px; top: 212px; width: 44px; height: 5px; background: #0A0B0F"></div>
-            <div style="position: absolute; left: 36px; top: 130px; width: 204px; height: 140px; border: 2px solid #7FA0FF; border-radius: 16px"></div>
-            <div style="position: absolute; left: 36px; top: 130px; right: 40px; height: 2px; background: #7FA0FF; box-shadow: 0 0 18px 4px rgba(127,160,255,.6); animation: scan 3s ease-in-out infinite"></div>
-            <div class="mono" style="position: absolute; left: 36px; top: 96px; padding: 5px 10px; border-radius: 6px; background: #2D5BFF; font-size: 11px">Halo Round · подходит</div>
-            <div style="position: absolute; left: 20px; right: 20px; bottom: 20px; display: flex; justify-content: center">
-              <span style="width: 52px; height: 52px; border-radius: 26px; border: 3px solid #FFFFFF; background: rgba(255,255,255,.15)"></span>
-            </div>
-          </div>
-        </div>
-        <div class="mono" style="position: absolute; right: -150px; top: 120px; padding: 10px 14px; border-radius: 12px; background: #FFFFFF; color: #0A0B0F; font-size: 12px; line-height: 1.5; transform: translateZ(80px); box-shadow: 0 20px 40px rgba(0,0,0,.4)"><span style="color: #2D5BFF">Размер</span><br>подобран по лицу</div>
-        <div class="mono" style="position: absolute; left: -130px; top: 380px; padding: 10px 14px; border-radius: 12px; background: #2D5BFF; color: #FFFFFF; font-size: 12px; line-height: 1.5; transform: translateZ(60px)">Ещё 3 оправы<br>→ листай</div>
-      </div>
-    </div>
+<!-- КАК ЗАКАЗАТЬ -->
+<section id="how" class="how">
+  <div class="wrap">
+    <h2>Как заказать</h2>
+    <ol class="steps">
+      <li><b>01</b><h3>Соберите корзину</h3><p>Выберите товар, цвет или модель и нажмите «В корзину».</p></li>
+      <li><b>02</b><h3>Отправьте заказ</h3><p>В корзине нажмите «Оформить в Telegram» — откроется чат с готовым списком.</p></li>
+      <li><b>03</b><h3>Получите ответ</h3><p>Менеджер подтвердит цену и наличие и договорится с вами о получении.</p></li>
+    </ol>
   </div>
 </section>
-
-<!-- КОЛЛЕКЦИЯ -->
-<section id="collection" style="max-width: 1360px; margin: 0 auto; padding: 100px 32px 60px; text-align: center">
-  <p class="mono" style="margin: 0 0 14px; font-size: 13px; color: #2D5BFF">03 / Коллекция</p>
-  <h2 style="margin: 0; font-weight: 900; font-size: clamp(38px, 5vw, 72px); line-height: .95; letter-spacing: -2px">Капсулы сезона</h2>
-  <div style="height: 560px; perspective: 1500px; display: grid; place-items: center; margin-top: 20px">
-    <div class="p3d" id="carousel" style="width: 260px; height: 380px; position: relative; transition: transform 1.1s cubic-bezier(.6,.05,.2,1); transform: translateZ(-440px) rotateY(0deg)"></div>
-  </div>
-  <div style="display: flex; justify-content: center; align-items: center; gap: 20px">
-    <button id="prev" aria-label="Предыдущий товар" style="width: 56px; height: 56px; border-radius: 28px; border: 1px solid #C9CEDA; background: #FFFFFF; color: #0A0B0F; display: grid; place-items: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <span id="counter" class="mono" style="font-size: 16px; min-width: 80px">01 / 06</span>
-    <button id="next" aria-label="Следующий товар" style="width: 56px; height: 56px; border-radius: 28px; border: none; background: #0A0B0F; color: #FFFFFF; display: grid; place-items: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-  </div>
-</section>
-
-<!-- КАТАЛОГ -->
-<section id="catalog" style="max-width: 1360px; margin: 0 auto; padding: 80px 32px 100px">
-  <div style="display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 36px">
-    <div>
-      <p class="mono" style="margin: 0 0 14px; font-size: 13px; color: #2D5BFF">04 / Каталог</p>
-      <h2 style="margin: 0; font-weight: 900; font-size: clamp(38px, 5vw, 72px); line-height: .95; letter-spacing: -2px">Хиты продаж</h2>
-    </div>
-    <div id="filters" role="group" aria-label="Фильтр по категории" style="display: flex; flex-wrap: wrap; gap: 8px"></div>
-  </div>
-  <div id="grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px"></div>
-</section>
-
-<!-- ПОДПИСКА -->
-<section style="position: relative; padding: 150px 32px 130px; text-align: center; overflow: hidden; background: #FFFFFF">
-  <div aria-hidden="true" style="position: absolute; left: -20%; right: -20%; bottom: -60px; height: 420px; perspective: 500px">
-    <div style="width: 100%; height: 100%; transform: rotateX(68deg); transform-origin: 50% 100%; background-image: linear-gradient(#2D5BFF 1px, transparent 1px), linear-gradient(90deg, #2D5BFF 1px, transparent 1px); background-size: 80px 80px; opacity: .35; animation: grid 3s linear infinite"></div>
-  </div>
-  <div style="position: relative; max-width: 760px; margin: 0 auto">
-    <h2 style="margin: 0; font-weight: 900; font-size: clamp(40px, 5.5vw, 84px); line-height: .95; letter-spacing: -2px">−10% на первую <span class="holo-text">AR-покупку</span></h2>
-    <p style="margin: 24px 0 36px; font-size: 18px; color: #4A5060">Подпишись — и первым получай доступ к новым 3D-коллекциям.</p>
-    <form id="subscribe" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px">
-      <label for="email" class="sr-only">Эл. почта или телефон</label>
-      <input id="email" placeholder="Эл. почта или телефон" style="flex: 1 1 260px; max-width: 380px; height: 60px; border-radius: 30px; border: 1px solid #C9CEDA; background: #FFFFFF; padding: 0 24px; font-size: 16px; font-family: Onest, sans-serif; color: #0A0B0F">
-      <button type="submit" style="height: 60px; padding: 0 32px; border-radius: 30px; border: none; background: #2D5BFF; color: #FFFFFF; font-family: Onest, sans-serif; font-weight: 700; font-size: 16px; cursor: pointer">Получить скидку</button>
-    </form>
-  </div>
-</section>
+</main>
 
 <!-- ПОДВАЛ -->
-<footer id="contacts" style="background: #0A0B0F; color: #A8AEBD">
-  <div style="max-width: 1360px; margin: 0 auto; padding: 40px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; font-size: 14px">
-    <span style="display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; color: #FFFFFF"><span class="holo" style="width: 22px; height: 22px; clip-path: polygon(50% 0, 100% 100%, 0 100%)"></span>PRISMA</span>
+<footer id="contacts" class="foot">
+  <div class="wrap">
+    <span class="logo"><i aria-hidden="true"></i>PRISMA</span>
     <span>[АДРЕС МАГАЗИНА], Ташкент</span>
-    <span>[ТЕЛЕФОН] · <a id="tgLink" style="color: inherit">Telegram</a> · Instagram</span>
-    <span class="mono">© 2026 PRISMA</span>
+    <span>[ТЕЛЕФОН] · <a id="tgLink" data-tg>Telegram</a></span>
+    <span>© 2026 PRISMA</span>
   </div>
 </footer>
-</div>
 
 <!-- КОРЗИНА (выезжает справа; наполняется из assets/app.js) -->
 <div id="cartOverlay" class="cart-overlay" aria-hidden="true"></div>
 <aside id="cart" class="cart" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
   <div class="cart-head">
     <h2 id="cartTitle">Корзина</h2>
-    <button type="button" id="cartClose" class="cart-close" aria-label="Закрыть корзину"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button type="button" id="cartClose" class="cart-close" aria-label="Закрыть корзину"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div id="cartEmpty" class="cart-empty">
     <p>Корзина пока пуста.</p>
@@ -220,16 +107,17 @@
   </div>
   <ul id="cartList" class="cart-list"></ul>
   <div id="cartFoot" class="cart-foot">
-    <label for="cartNote" class="mono">Комментарий к заказу</label>
-    <textarea id="cartNote" rows="2" placeholder="Адрес доставки, размер, удобное время"></textarea>
+    <label for="cartNote">Комментарий к заказу</label>
+    <textarea id="cartNote" rows="2" placeholder="Цвет, удобное время, способ получения"></textarea>
     <div class="cart-total"><span>Итого</span><span id="cartTotal"></span></div>
-    <a id="cartOrder" class="cart-order" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 4 3 11l7 2.5L13 21z"/><path d="m10 13.5 4.5-4.5"/></svg>Оформить в Telegram</a>
-    <p id="cartHint" class="cart-hint mono" aria-live="polite"></p>
+    <a id="cartOrder" class="cart-order" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 4 3 11l7 2.5L13 21z"/><path d="m10 13.5 4.5-4.5"/></svg>Оформить в Telegram</a>
+    <p id="cartHint" class="cart-hint" aria-live="polite"></p>
     <button type="button" id="cartClear" class="cart-clear">Очистить корзину</button>
   </div>
 </aside>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/app.js?v=2"></script>
+<script src="assets/products.js?v=5"></script>
+<script src="assets/app.js?v=5"></script>
 </body>
 </html>
