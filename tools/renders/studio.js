@@ -138,7 +138,10 @@ window.renderScene = async (name, preview = false) => {
   const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   const target = sphere.center.clone();
   let dist = R / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2));
-  const pts = worldPoints(holder);
+  // крупный план: если в модели есть объект с userData.focus, кадр строится по нему, остальное может уйти за край
+  let pts = [];
+  model.traverse((o) => { if (o.userData.focus) for (const p of worldPoints(o)) pts.push(p); });
+  if (!pts.length) pts = worldPoints(holder);
   const want = spec.fit ?? 0.78;
   const v = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
   for (let i = 0; i < 6; i++) {

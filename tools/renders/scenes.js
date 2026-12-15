@@ -105,6 +105,21 @@ add('kzdoo-black', () => M.caseSingle({ color: 0x222224 }), CASE);
 add('silicone-case', () => M.caseFan({ colors: [0xf3c2c8, 0xb9a6de, 0x2f3a4f, 0x9fc9b7] }), { az: 14, el: 10, fit: 0.82 });
 add('unipro-hd', () => M.screenGlass({}), { az: 22, el: 34, fit: 0.8 });
 add('unipro-privacy', () => M.screenGlass({ privacy: true }), { az: 22, el: 34, fit: 0.8 });
+add('steve-hd', () => M.screenGlass({ border: true, phone: 0xc9cbcf }), { az: 22, el: 34, fit: 0.8 });
+add('steve-privacy', () => M.screenGlass({ privacy: true, border: true, phone: 0x2e3a5c }), { az: 22, el: 34, fit: 0.8 });
+// кольца на камеру: цвет телефона и рамок как на коробке
+const LENS = { az: 24, el: 16, fit: 0.8 };
+add('lens-blue', () => M.lensSet({ phone: 0x2c3858, ring: 0x3d5394 }), LENS);
+add('lens-silver', () => M.lensSet({ phone: 0xd5d7da, ring: 0xd9dbde }), LENS);
+add('lens-orange', () => M.lensSet({ phone: 0xd77a45, ring: 0xe0874e }), LENS);
+add('lens-gold', () => M.lensSet({ phone: 0xbfa58c, ring: 0xd0b48a }), LENS);
+add('lens-s26', () => M.lensSet({ phone: 0x2a2b2e, ring: 0x1c1c1e, layout: 's26' }), LENS);
+// прозрачные чехлы Green Lion Delgado
+add('delgado-clear', () => M.clearCase({ phone: 0xd77a45 }), CASE);
+add('delgado-magsafe', () => M.clearCase({ phone: 0x2c3858, magsafe: true }), CASE);
+add('delgado-s26', () => M.clearCase({ phone: 0x3b3c40, layout: 's26' }), CASE);
+// трикотажные чехлы Knit Phone
+add('knit-case', () => M.knitFan({}), { az: 14, el: 10, fit: 0.82 });
 
 // ---------- Фото и видео ----------
 const MIC = { az: 22, el: 28, fit: 0.8 };

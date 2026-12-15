@@ -22,10 +22,16 @@
   var BY_ID = {}, BY_CODE = {};
   PRODUCTS.forEach(function (p) {
     BY_ID[p.id] = p;
-    p.v.forEach(function (v, i) { BY_CODE[v.code] = { p: p, v: v, i: i }; });
-    p._s = norm([p.brand, p.name, p.cat, p.note].concat(p.v.map(function (v) { return (v.name || '') + ' ' + v.code; })).join(' '));
+    p._s = norm([p.brand, p.name, p.cat, p.note].join(' '));
+    p.v.forEach(function (v, i) {
+      BY_CODE[v.code] = { p: p, v: v, i: i };
+      v._s = norm(v.name || ''); v._c = norm(v.code);
+    });
   });
   var priceOf = function (p, v) { return v.price != null ? v.price : p.price; };
+  // from: true — минимальная цена, показываем «от …»
+  var fromOf = function (p, v) { return v.price != null ? !!v.from : !!p.from; };
+  var priceText = function (p, v) { var pr = priceOf(p, v); return pr == null ? 'Цена по запросу' : (fromOf(p, v) ? 'от ' : '') + money(pr); };
   var imgOf = function (v) { return IMG + v.img + '.webp'; };
   var label = function (p, v) { return (p.brand ? p.brand + ' ' : '') + p.name + (v.name ? ', ' + v.name : ''); };
 
@@ -56,7 +62,7 @@
   }
 
   function cardHtml(p) {
-    var sel = chosen[p.id] || 0, v = p.v[sel], price = priceOf(p, v);
+    var sel = chosen[p.id] || 0, v = p.v[sel];
     return '<article class="card" data-pid="' + esc(p.id) + '">' +
       '<div class="card-img"><img src="' + esc(imgOf(v)) + '" alt="' + esc(label(p, v)) + '" width="900" height="900" loading="lazy" decoding="async"></div>' +
       '<div class="card-body">' +
@@ -65,27 +71,39 @@
         (p.note ? '<p class="card-note">' + esc(p.note) + '</p>' : '') +
         variantsHtml(p, sel) +
         '<div class="card-foot">' +
-          '<div><div class="price">' + (price == null ? 'Цена по запросу' : money(price)) + '</div><div class="code">Арт. ' + esc(v.code) + '</div></div>' +
+          '<div><div class="price">' + priceText(p, v) + '</div><div class="code">Арт. ' + esc(v.code) + '</div></div>' +
           '<button type="button" class="add" data-pid="' + esc(p.id) + '" aria-label="В корзину: ' + esc(label(p, v)) + '">В корзину</button>' +
         '</div>' +
       '</div></article>';
+  }
+
+  // поиск: каждое слово должно найтись в названии товара или в одном и том же его варианте
+  // (иначе «iphone 15 pro max» находил бы чехол, где есть только «15 Pro» и «17 Pro Max»);
+  // артикул совпадает только целиком: «pr-154» или «154», но не «15»
+  function inVariant(v, w) { return v._s.indexOf(w) !== -1 || v._c === w || v._c === 'pr-' + w; }
+  function matchVariant(p, words) {
+    var best = -1, bestScore = -1;
+    p.v.forEach(function (v, i) {
+      var score = 0;
+      for (var k = 0; k < words.length; k++) {
+        if (inVariant(v, words[k])) score++;
+        else if (p._s.indexOf(words[k]) === -1) return;
+      }
+      if (score > bestScore) { best = i; bestScore = score; }
+    });
+    return { i: best, score: bestScore };
   }
 
   function renderGrid() {
     var words = norm(state.q).split(/\s+/).filter(Boolean);
     var list = PRODUCTS.filter(function (p) {
       if (state.cat !== 'all' && p.cat !== state.cat) return false;
-      return words.every(function (w) { return p._s.indexOf(w) !== -1; });
-    });
-    // при поиске сразу показываем лучше всего совпавший вариант (например, нужную модель iPhone)
-    if (words.length) list.forEach(function (p) {
-      var best = -1, bestScore = 0;
-      p.v.forEach(function (v, i) {
-        var s = norm((v.name || '') + ' ' + v.code);
-        var score = words.filter(function (w) { return s.indexOf(w) !== -1; }).length;
-        if (score > bestScore) { best = i; bestScore = score; }
-      });
-      if (best >= 0) chosen[p.id] = best;
+      if (!words.length) return true;
+      var m = matchVariant(p, words);
+      if (m.i < 0) return false;
+      // сразу показываем совпавший вариант (например, нужную модель iPhone)
+      if (m.score > 0) chosen[p.id] = m.i;
+      return true;
     });
     $('grid').innerHTML = list.map(cardHtml).join('');
     $('gridEmpty').hidden = list.length > 0;
@@ -96,7 +114,7 @@
     var card = $('grid').querySelector('.card[data-pid="' + CSS.escape(p.id) + '"]');
     if (!card || !p.v[i]) return;
     chosen[p.id] = i;
-    var v = p.v[i], price = priceOf(p, v), img = card.querySelector('.card-img img');
+    var v = p.v[i], img = card.querySelector('.card-img img');
     if (img.getAttribute('src') !== imgOf(v)) {
       img.classList.add('swap');
       var next = new Image();
@@ -105,7 +123,7 @@
     }
     img.alt = label(p, v);
     card.querySelector('.code').textContent = 'Арт. ' + v.code;
-    card.querySelector('.price').textContent = price == null ? 'Цена по запросу' : money(price);
+    card.querySelector('.price').textContent = priceText(p, v);
     card.querySelector('.add').setAttribute('aria-label', 'В корзину: ' + label(p, v));
     card.querySelectorAll('.vchip').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.i === i); });
   }
@@ -167,9 +185,20 @@
     return Object.keys(cart).map(function (code) { var r = BY_CODE[code]; return { p: r.p, v: r.v, q: cart[code] }; });
   }
   function lineSum(l) { var pr = priceOf(l.p, l.v); return pr == null ? null : pr * l.q; }
+  function sumText(l) { var s = lineSum(l); return s == null ? 'по запросу' : (fromOf(l.p, l.v) ? 'от ' : '') + money(s); }
+  // итог по товарам с ценой; «от», если среди них есть минимальные цены; «+ по запросу», если у части товаров цены нет
   function cartTotal(ls) {
-    var sums = ls.map(lineSum);
-    return sums.some(function (s) { return s == null; }) ? null : sums.reduce(function (a, b) { return a + b; }, 0);
+    var t = { sum: 0, known: 0, unknown: 0, from: false };
+    ls.forEach(function (l) {
+      var s = lineSum(l);
+      if (s == null) { t.unknown++; return; }
+      t.known++; t.sum += s;
+      if (fromOf(l.p, l.v)) t.from = true;
+    });
+    return t;
+  }
+  function totalText(t) {
+    return t.known ? (t.from ? 'от ' : '') + money(t.sum) + (t.unknown ? ' + по запросу' : '') : 'по запросу';
   }
   function saveCart() {
     try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) { /* приватный режим — корзина живёт до перезагрузки */ }
@@ -188,7 +217,7 @@
     $('cartEmpty').hidden = ls.length > 0;
     $('cartList').hidden = $('cartFoot').hidden = ls.length === 0;
     $('cartList').innerHTML = ls.map(function (l) {
-      var code = esc(l.v.code), name = esc(label(l.p, l.v)), sum = lineSum(l);
+      var code = esc(l.v.code), name = esc(label(l.p, l.v));
       return '<li class="cart-line">' +
         '<span class="cart-thumb"><img src="' + esc(imgOf(l.v)) + '" alt="" width="72" height="72"></span>' +
         '<div><div class="cart-meta">' + (l.p.brand ? esc(l.p.brand) + ' · ' : '') + 'Арт. ' + code + '</div>' +
@@ -199,11 +228,10 @@
           '<button type="button" data-act="dec" data-code="' + code + '" aria-label="Меньше">−</button>' +
           '<span>' + l.q + '</span>' +
           '<button type="button" data-act="inc" data-code="' + code + '" aria-label="Больше">+</button></div>' +
-        '<div class="cart-sum">' + (sum == null ? 'по запросу' : money(sum)) + '</div>' +
+        '<div class="cart-sum">' + sumText(l) + '</div>' +
         '</li>';
     }).join('');
-    var total = cartTotal(ls);
-    $('cartTotal').textContent = total == null ? 'по запросу' : money(total);
+    $('cartTotal').textContent = totalText(cartTotal(ls));
     updateOrderLink();
   }
 
@@ -264,11 +292,12 @@
     var ls = cartLines();
     var out = ['Здравствуйте! Хочу оформить заказ на сайте PRISMA:', ''];
     ls.forEach(function (l, i) {
-      var sum = lineSum(l);
-      out.push((i + 1) + '. ' + label(l.p, l.v) + ' (арт. ' + l.v.code + ') × ' + l.q + (sum == null ? '' : ' — ' + money(sum)));
+      out.push((i + 1) + '. ' + label(l.p, l.v) + ' (арт. ' + l.v.code + ') × ' + l.q + (lineSum(l) == null ? '' : ' — ' + sumText(l)));
     });
-    var total = cartTotal(ls);
-    out.push('', total == null ? 'Подскажите, пожалуйста, цену и наличие.' : 'Итого: ' + money(total));
+    var t = cartTotal(ls);
+    out.push('');
+    if (t.known) out.push('Итого: ' + totalText(t));
+    if (t.unknown) out.push(t.known ? 'Подскажите, пожалуйста, цену остальных товаров и наличие.' : 'Подскажите, пожалуйста, цену и наличие.');
     var note = $('cartNote').value.trim();
     if (note) out.push('Комментарий: ' + note);
     return out.join('\n');
