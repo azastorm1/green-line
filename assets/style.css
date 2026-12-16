@@ -50,6 +50,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.02em; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .hero-img { border-radius: 28px; background: var(--tile); overflow: hidden; }
 .hero-img img { width: 100%; }
+/* подпись с авторами 3D-моделей — в подвале */
+.credits { margin: 0 auto; padding-top: 0; padding-bottom: 20px; font-size: 12px; color: var(--muted); }
+.credits a { color: inherit; }
 /* 3D-анимация (assets/hero3d.js): холст поверх картинки, картинка остаётся для размера и как запасной вариант */
 .hero-img { position: relative; }
 .hero-img.is-3d { background: radial-gradient(120% 95% at 50% 38%, #ffffff 0%, var(--tile) 72%); }

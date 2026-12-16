@@ -1,14 +1,16 @@
-// Анимация первого экрана: три слайда с 3D-моделями товаров (three.js подключается с CDN, см. importmap в index.html).
-// Модели — те же, что для картинок каталога: tools/renders/models.js.
-// Если 3D не запустилось (нет WebGL, не загрузился CDN, ошибка) — остаётся обычная картинка hero.webp.
+// Анимация первого экрана: три слайда с 3D-моделями (three.js с CDN, см. importmap в index.html).
+// Модели — assets/3d/*.glb (Sketchfab, CC BY 4.0, авторы указаны в подвале сайта); логотипы с текстур убраны,
+// текстуры и геометрия сжаты. Пока модели грузятся — и если 3D не запустилось — видна обычная картинка hero.webp.
 // Проверка конкретного кадра: index.html?hero=2,3.5 — слайд 2, секунда 3.5, без анимации.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { tws, screenGlass, magPowerbank, phoneBody, PHONE } from '../tools/renders/models.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const box = document.querySelector('.hero-img');
 const img = box && box.querySelector('img');
+const BASE = new URL('3d/', import.meta.url);
 const PI = Math.PI;
+const deg = (d) => d * PI / 180;
 
 // ---------- плавность ----------
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -16,187 +18,222 @@ const seg = (t, a, b) => clamp01((t - a) / (b - a));
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 const easeIn = (x) => x * x * x;
-const easeBack = (x) => { const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const easeBack = (x) => { const c = 1.3; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const lerp = (a, b, k) => a + (b - a) * k;
-function setPose(obj, from, to, k) {
-  obj.position.set(lerp(from.p[0], to.p[0], k), lerp(from.p[1], to.p[1], k), lerp(from.p[2], to.p[2], k));
-  obj.rotation.set(lerp(from.r[0], to.r[0], k), lerp(from.r[1], to.r[1], k), lerp(from.r[2], to.r[2], k));
-}
 
 function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   tex.redraw = (...a) => { g.clearRect(0, 0, w, h); draw(g, w, h, ...a); tex.needsUpdate = true; };
   tex.redraw();
   return tex;
 }
-// блик: светлая диагональная полоса на прозрачном фоне, двигается сдвигом текстуры
-function glintTexture() {
-  const tex = canvasTexture(256, 256, (g, w, h) => {
-    const gr = g.createLinearGradient(0, h, w, 0);
-    gr.addColorStop(0.36, 'rgba(255,255,255,0)');
-    gr.addColorStop(0.47, 'rgba(255,255,255,.55)');
-    gr.addColorStop(0.5, 'rgba(255,255,255,.95)');
-    gr.addColorStop(0.53, 'rgba(255,255,255,.55)');
-    gr.addColorStop(0.64, 'rgba(255,255,255,0)');
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+// мягкая тень-пятно под предметом
+let shadowTex;
+function blobShadow() {
+  shadowTex ??= canvasTexture(128, 128, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(0.5, 'rgba(0,0,0,.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
-  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-  return tex;
-}
-// мягкая тень-пятно под предметом
-const shadowTex = canvasTexture(128, 128, (g, w, h) => {
-  const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-  gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.45, 'rgba(0,0,0,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
-});
-function blobShadow() {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.55 }));
   m.rotation.x = -PI / 2;
   return m;
 }
 
-// ================= Слайд 1: наушники =================
-function slideBuds() {
-  const root = new THREE.Group();
-  const model = tws({ color: 0xf4f4f2, finish: 'gloss' });
-  const [, lid, , , b1, b2] = model.children;
-  const w = 6.2, h = 4.6, d = 2.8, split = h * 0.6, gap = 0.035;
-  // крышка на петле у задней кромки
+// ---------- iPhone 15 Pro: модель в мм, экран смотрит на +z, задняя крышка на z = −7.35 мм ----------
+const PH = { w: 6.98, h: 14.59, back: -0.735, screenW: 6.62, screenH: 14.26, screenR: 0.86 };
+// изображение на экране — своя картинка поверх модели (обои Apple с модели убраны)
+function phoneScreen(tex) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(PH.screenW, PH.screenH),
+    new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, toneMapped: false }));   // не transparent: иначе не видно сквозь стекло (transmission)
+  m.position.z = 0.012;
+  return m;
+}
+function screenBase(g, w, h) {
+  // скруглённый экран и «Dynamic Island»
+  g.save(); rrect(g, 0, 0, w, h, w * 0.13); g.clip();
+}
+function islandAndEnd(g, w) {
+  g.fillStyle = '#000'; rrect(g, w * 0.36, w * 0.035, w * 0.28, w * 0.082, w * 0.041); g.fill();
+  g.restore();
+}
+function lockScreen() {
+  return canvasTexture(512, 1104, (g, w, h) => {
+    screenBase(g, w, h);
+    const bg = g.createLinearGradient(0, 0, w * 0.4, h);
+    bg.addColorStop(0, '#ffb36b'); bg.addColorStop(0.45, '#ff6a2b'); bg.addColorStop(1, '#2a0f08');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    const glow = g.createRadialGradient(w * 0.8, h * 0.62, 0, w * 0.8, h * 0.62, w * 0.9);
+    glow.addColorStop(0, 'rgba(255,230,200,.55)'); glow.addColorStop(1, 'rgba(255,230,200,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.textAlign = 'center';
+    g.font = '500 30px Onest, system-ui, Arial'; g.fillText('среда, 16 декабря', w / 2, 200);
+    g.font = '600 150px Onest, system-ui, Arial'; g.fillText('9:41', w / 2, 345);
+    islandAndEnd(g, w);
+  });
+}
+function chargeScreen() {
+  return canvasTexture(512, 1104, (g, w, h, p = 23) => {
+    screenBase(g, w, h);
+    g.fillStyle = '#050506'; g.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h * 0.45, r = 150;
+    g.lineCap = 'round'; g.lineWidth = 20;
+    g.strokeStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.arc(cx, cy, r, 0, 2 * PI); g.stroke();
+    const col = p >= 100 ? '#34c759' : '#ff7a1a';
+    g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 24;
+    g.beginPath(); g.arc(cx, cy, r, -PI / 2, -PI / 2 + 2 * PI * p / 100); g.stroke();
+    g.shadowBlur = 0;
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 96px Onest, system-ui, Arial'; g.fillText(p + '%', cx, cy + 4);
+    g.font = '500 34px Onest, system-ui, Arial'; g.fillStyle = 'rgba(255,255,255,.7)';
+    g.fillText(p >= 100 ? 'Заряжено' : '⚡ Заряжается', cx, cy + r + 80);
+    islandAndEnd(g, w);
+  });
+}
+function phoneModel(src) {
+  const p = src.clone(true);
+  p.scale.setScalar(0.1);              // мм → см
+  const g = new THREE.Group(); g.add(p);
+  return g;
+}
+
+// ================= Слайд 1: AirPods Pro =================
+async function slideBuds(loader) {
+  const gltf = await loader.loadAsync(new URL('airpods.glb', BASE).href);
+  const scene = gltf.scene;
+  scene.updateMatrixWorld(true);
+  const [lid, budR, budL] = await Promise.all([54, 4, 15].map((i) => gltf.parser.getDependency('node', i)));
+  scene.attach(budR); scene.attach(budL);   // наушники — прямо в корень сцены, чтобы двигать их в метрах сцены
+  // крышка на петле (ось найдена по геометрии модели: y = 3.4 мм, z = −8.4 мм, закрыта при повороте на 111°)
   const hinge = new THREE.Group();
-  hinge.position.set(0, split + gap, -d / 2);
-  model.remove(lid); hinge.add(lid);
-  lid.position.y -= split + gap; lid.position.z += d / 2;
-  model.add(hinge);
-  model.remove(b1, b2);
-  root.add(model, b1, b2);
-  model.position.x = 0;
-  const poses = [
-    { in: { p: [-1.3, split - 0.9, 0], r: [0, 0, 0] }, out: { p: [-4.4, 7.6, 2.6], r: [0.35, -0.8, 0.45] }, phase: 0 },
-    { in: { p: [1.3, split - 0.9, 0], r: [0, PI, 0] }, out: { p: [4.4, 8.3, 1.8], r: [-0.25, 2.5, -0.35] }, phase: 1.7 },
-  ];
+  hinge.position.set(0, 0.0034, -0.0084);
+  scene.add(hinge); hinge.updateMatrixWorld(true);
+  hinge.attach(lid);
+  const buds = [budR, budL].map((b, i) => {
+    const s = i ? -1 : 1;
+    const out = { p: b.position.clone(), q: b.quaternion.clone() };
+    // внутри кейса: ниже на 28 мм; в полёте: чуть выше и в стороны, с лёгким поворотом
+    const inside = { p: out.p.clone().add(new THREE.Vector3(0, -0.028, -0.004)), q: out.q.clone() };
+    const fly = { p: out.p.clone().add(new THREE.Vector3(s * 0.007, 0.012, 0.004)),
+      q: out.q.clone().premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s * -0.35, s * -0.12))) };
+    return { b, inside, fly, phase: i * 1.9 };
+  });
+  const model = new THREE.Group();
+  scene.scale.setScalar(100);          // м → см
+  model.add(scene);
+  const root = new THREE.Group(); root.add(model);
+  const qa = new THREE.Quaternion(), wob = new THREE.Quaternion(), e = new THREE.Euler();
   return {
     name: 'Беспроводные наушники', cat: 'Наушники', root, dur: 7.5,
     update(t) {
-      root.rotation.y = -0.45 + 0.22 * Math.sin(t * 0.55);
-      root.position.y = 0.25 * Math.sin(t * 1.3);
-      hinge.rotation.x = -1.95 * easeBack(seg(t, 0.5, 1.5));
-      const k = easeOut(seg(t, 1.2, 2.8));
-      [b1, b2].forEach((b, i) => {
-        const P = poses[i];
-        setPose(b, P.in, P.out, k);
-        b.position.y += k * 0.3 * Math.sin(t * 1.6 + P.phase);
-        b.rotation.y += k * 0.35 * Math.sin(t * 0.7 + P.phase);
-        b.visible = k > 0.02;   // пока закрыт кейс — наушники внутри
+      model.rotation.set(0.12, -0.5 + 0.28 * Math.sin(t * 0.5), 0);
+      model.position.y = 0.18 * Math.sin(t * 1.2);
+      hinge.rotation.x = deg(111) * (1 - easeBack(seg(t, 0.5, 1.6)));
+      const k = easeOut(seg(t, 1.25, 2.9));
+      buds.forEach(({ b, inside, fly, phase }) => {
+        b.visible = k > 0.01;            // в закрытом кейсе наушников не видно
+        b.position.lerpVectors(inside.p, fly.p, k);
+        b.position.y += k * 0.0016 * Math.sin(t * 1.5 + phase);
+        qa.slerpQuaternions(inside.q, fly.q, k);
+        wob.setFromEuler(e.set(0, k * 0.25 * Math.sin(t * 0.8 + phase), k * 0.06 * Math.sin(t * 1.1 + phase)));
+        b.quaternion.copy(qa).premultiply(wob);
       });
     },
   };
 }
 
-// ================= Слайд 2: защитное стекло ложится на экран =================
-function slideGlass() {
+// ================= Слайд 2: защитное стекло ложится на экран iPhone =================
+function slideGlass(phoneSrc) {
   const root = new THREE.Group();
-  const set = screenGlass({});
-  const [ph, glass] = set.children;
-  ph.position.set(0, 0, 0); ph.rotation.set(0, 0, 0);
-  glass.position.set(0, 0, 0); glass.rotation.set(0, 0, 0);
-  const phone = new THREE.Group();
-  phone.add(ph, glass);
+  const phone = phoneModel(phoneSrc);
+  phone.add(phoneScreen(lockScreen()));
   root.add(phone);
-  const restZ = PHONE.d / 2 + 0.1;
-  const tex = glintTexture();
-  const glint = new THREE.Mesh(new THREE.PlaneGeometry(PHONE.w - 0.7, PHONE.h - 0.7),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  glint.position.z = restZ + 0.06;
+  // само стекло: тонкая прозрачная пластина со скруглёнными углами и фаской
+  const W = 6.76, H = 14.4, R = 0.95, T = 0.035;
+  const shape = new THREE.Shape();
+  shape.moveTo(-W / 2 + R, -H / 2); shape.lineTo(W / 2 - R, -H / 2); shape.quadraticCurveTo(W / 2, -H / 2, W / 2, -H / 2 + R);
+  shape.lineTo(W / 2, H / 2 - R); shape.quadraticCurveTo(W / 2, H / 2, W / 2 - R, H / 2);
+  shape.lineTo(-W / 2 + R, H / 2); shape.quadraticCurveTo(-W / 2, H / 2, -W / 2, H / 2 - R);
+  shape.lineTo(-W / 2, -H / 2 + R); shape.quadraticCurveTo(-W / 2, -H / 2, -W / 2 + R, -H / 2);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.03, bevelSegments: 3, curveSegments: 16 });
+  const glass = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, roughness: 0.02, metalness: 0, transmission: 1, thickness: 0.05, ior: 1.5,
+    clearcoat: 1, clearcoatRoughness: 0.02, specularIntensity: 1, envMapIntensity: 1.4,
+  }));
+  const holder = new THREE.Group(); holder.add(glass);
+  phone.add(holder);
+  // блик, пробегающий по стеклу
+  const glintTex = canvasTexture(256, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, h, w, 0);
+    gr.addColorStop(0.36, 'rgba(255,255,255,0)'); gr.addColorStop(0.48, 'rgba(255,255,255,.5)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,.9)'); gr.addColorStop(0.52, 'rgba(255,255,255,.5)'); gr.addColorStop(0.64, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  const glint = new THREE.Mesh(new THREE.PlaneGeometry(PH.screenW - 0.5, PH.screenH - 0.5),
+    new THREE.MeshBasicMaterial({ map: glintTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  glint.position.z = 0.09;
   phone.add(glint);
-  const far = { p: [4.5, 5.5, 9], r: [0.55, -0.75, 0.4] };
-  const hover = { p: [0, 0, restZ + 1.4], r: [0, 0, 0] };
-  const rest = { p: [0, 0, restZ], r: [0, 0, 0] };
+  const restZ = 0.03;
+  const far = { p: [4.5, 6, 10], r: [0.6, -0.8, 0.45] }, hover = { p: [0, 0, restZ + 1.6], r: [0, 0, 0] }, rest = { p: [0, 0, restZ], r: [0, 0, 0] };
+  const pose = (a, b, k) => {
+    holder.position.set(lerp(a.p[0], b.p[0], k), lerp(a.p[1], b.p[1], k), lerp(a.p[2], b.p[2], k));
+    holder.rotation.set(lerp(a.r[0], b.r[0], k), lerp(a.r[1], b.r[1], k), lerp(a.r[2], b.r[2], k));
+  };
   return {
     name: 'Защитные стёкла', cat: 'Чехлы и стёкла', root, dur: 7,
     update(t) {
-      phone.rotation.set(-0.18 + 0.05 * Math.sin(t * 0.6), -0.38 + 0.12 * Math.sin(t * 0.45), -0.38);
+      phone.rotation.set(-0.16 + 0.05 * Math.sin(t * 0.6), -0.42 + 0.12 * Math.sin(t * 0.45), -0.32);
       root.position.y = 0.2 * Math.sin(t * 1.2);
-      // подлетает и разворачивается параллельно экрану…
-      const a = easeOut(seg(t, 0.3, 2.0));
-      // …и мягко ложится
-      const b = easeInOut(seg(t, 2.0, 2.7));
-      if (b > 0) setPose(glass, hover, rest, b); else setPose(glass, far, hover, a);
-      // лёгкая «отдача» телефона в момент касания
-      const touch = seg(t, 2.7, 3.1);
-      phone.position.z = -0.25 * Math.sin(touch * PI);
-      // блик пробегает по стеклу
-      const g = seg(t, 2.85, 3.9);
-      tex.offset.set(lerp(-0.75, 0.75, easeInOut(g)), 0);
-      glint.material.opacity = Math.sin(g * PI) * 0.9;
+      const a = easeOut(seg(t, 0.3, 2.0)), b = easeInOut(seg(t, 2.0, 2.75));
+      if (b > 0) pose(hover, rest, b); else pose(far, hover, a);
+      phone.position.z = -0.22 * Math.sin(seg(t, 2.75, 3.15) * PI);
+      const g = seg(t, 2.9, 3.9);
+      glintTex.offset.set(lerp(-0.75, 0.75, easeInOut(g)), 0);
+      glint.material.opacity = Math.sin(g * PI) * 0.85;
     },
   };
 }
 
 // ================= Слайд 3: магнитный повербанк и зарядка =================
-function slidePower() {
+async function slidePower(loader, phoneSrc) {
+  const gltf = await loader.loadAsync(new URL('powerbank.glb', BASE).href);
   const root = new THREE.Group();
-  const phone = new THREE.Group();
-  const body = phoneBody(0x3a3d4a);                       // задняя сторона с камерами — к +z
-  // лицевая сторона: экран, рамка и «чёлка» из модели телефона со стеклом, развёрнутые на −z
-  const [ph] = screenGlass({}).children;
-  const [, bezel, screen, island] = ph.children;
-  const front = new THREE.Group();
-  front.add(bezel, screen, island);
-  front.rotation.y = PI;
-  let pct = -1;
-  const charge = canvasTexture(360, 760, (g, w, h, p = 23) => {
-    const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#15161c'); grd.addColorStop(1, '#07080b');
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    const cx = w / 2, cy = h * 0.46, r = 118;
-    g.lineCap = 'round'; g.lineWidth = 16;
-    g.strokeStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.arc(cx, cy, r, 0, 2 * PI); g.stroke();
-    g.strokeStyle = p >= 100 ? '#34c759' : '#ff7a1a';
-    g.beginPath(); g.arc(cx, cy, r, -PI / 2, -PI / 2 + 2 * PI * p / 100); g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '600 76px Onest, system-ui, Arial'; g.fillText(p + '%', cx, cy + 4);
-    g.font = '500 30px Onest, system-ui, Arial'; g.fillStyle = 'rgba(255,255,255,.7)';
-    g.fillText(p >= 100 ? 'Заряжено' : '⚡ Заряжается', cx, cy + r + 70);
-  });
-  screen.material = screen.material.clone();
-  screen.material.emissiveMap = charge;
-  screen.material.emissiveIntensity = 0.85;
-  phone.add(body, front);
+  const phone = phoneModel(phoneSrc);
+  const charge = chargeScreen();
+  phone.add(phoneScreen(charge));
   root.add(phone);
-
-  // повербанк: магнитное кольцо смотрит на заднюю крышку телефона
-  const pb = magPowerbank({ color: 0xf0e4d2 });
-  pb.rotation.set(0, 0, 0);
-  pb.children[0].position.y = -3.4;
-  const pbw = new THREE.Group();
-  pbw.add(pb);
+  // повербанк: модель ~4.7 ед. в высоту → 9.65 см; магнитная сторона смотрит на −z, разворачиваем к телефону
+  const pb = gltf.scene; pb.scale.setScalar(9.65 / 4.7);
+  const pbw = new THREE.Group(); pbw.add(pb);
   phone.add(pbw);
-  const ringY = -1.3, restZ = PHONE.d / 2 + 0.68;
-  const start = { p: [7, -7, 10], r: [0.7, PI + 1.0, -0.6] };
-  const rest = { p: [0, ringY, restZ], r: [0, PI, 0] };
-  // вспышка магнитного кольца
-  const flash = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.09, 12, 96),
+  const ringY = -1.6, restZ = PH.back - 0.26 * 9.65 / 4.7 - 0.02;
+  const start = { p: [7, -6, -12], r: [0.7, 1.1, -0.6] }, rest = { p: [0, ringY, restZ], r: [0, PI, 0] };
+  const flash = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.08, 12, 96),
     new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  flash.position.set(0, ringY + 0.2, PHONE.d / 2 + 0.02);
+  flash.position.set(0, ringY, PH.back - 0.05);
   phone.add(flash);
+  let pct = -1;
   return {
     name: 'Магнитные повербанки', cat: 'Повербанки', root, dur: 8,
     update(t) {
       root.position.y = 0.2 * Math.sin(t * 1.1);
-      // повербанк разгоняется к телефону и примагничивается
-      const a = seg(t, 0.3, 1.5);
-      setPose(pbw, start, rest, easeIn(a));
-      pbw.rotation.set(lerp(start.r[0], rest.r[0], easeOut(a)), lerp(start.r[1], rest.r[1], easeOut(a)), lerp(start.r[2], rest.r[2], easeOut(a)));
+      const a = seg(t, 0.3, 1.5), ai = easeIn(a), ao = easeOut(a);
+      pbw.position.set(lerp(start.p[0], rest.p[0], ai), lerp(start.p[1], rest.p[1], ai), lerp(start.p[2], rest.p[2], ai));
+      pbw.rotation.set(lerp(start.r[0], rest.r[0], ao), lerp(start.r[1], rest.r[1], ao), lerp(start.r[2], rest.r[2], ao));
       const f = seg(t, 1.5, 2.4);
       flash.material.opacity = f > 0 && f < 1 ? (1 - f) * 1.2 : 0;
-      flash.scale.setScalar(1 + easeOut(f) * 0.9);
+      flash.scale.setScalar(1 + easeOut(f) * 1.0);
       const jolt = Math.sin(seg(t, 1.5, 1.8) * PI);
-      // телефон разворачивается экраном к нам
+      // сначала видна задняя крышка, потом телефон разворачивается экраном
       const turn = easeInOut(seg(t, 2.5, 3.8));
-      phone.rotation.set(-0.1 + 0.04 * jolt, 0.42 + turn * (PI - 0.84) + 0.08 * Math.sin(t * 0.5), 0.14);
-      phone.position.z = -0.3 * jolt;
+      phone.rotation.set(-0.1 + 0.04 * jolt, lerp(PI - 0.45, 0.4, turn) + 0.08 * Math.sin(t * 0.5), 0.12);
+      phone.position.z = 0.25 * jolt * (turn < 0.5 ? -1 : 1);
       const p = Math.round(lerp(23, 100, easeInOut(seg(t, 3.9, 6.9))));
       if (p !== pct) { pct = p; charge.redraw(p); }
     },
@@ -204,7 +241,10 @@ function slidePower() {
 }
 
 // ================= сцена, камера, переходы =================
-function start() {
+async function start() {
+  const loader = new GLTFLoader();
+  const phoneSrc = (await loader.loadAsync(new URL('iphone.glb', BASE).href)).scene;
+  const slides = await Promise.all([slideBuds(loader), slideGlass(phoneSrc), slidePower(loader, phoneSrc)]);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -217,14 +257,12 @@ function start() {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.9;
-  const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(-1, 3.4, 1.6);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2.2, 0.9, 1.4);
-  const rim = new THREE.DirectionalLight(0xffffff, 0.9); rim.position.set(0.5, 1.6, -2.2);
+  scene.environmentIntensity = 1.0;
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1, 3.4, 1.6);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.4); fill.position.set(2.2, 0.9, 1.4);
+  const rim = new THREE.DirectionalLight(0xffffff, 1.0); rim.position.set(0.5, 1.6, -2.2);
   scene.add(key, fill, rim);
 
-  const slides = [slideBuds(), slideGlass(), slidePower()];
-  // кадр подбирается по конечной позе каждого слайда
   slides.forEach((s) => {
     s.update(99);
     s.root.updateMatrixWorld(true);
@@ -234,7 +272,6 @@ function start() {
     s.shadow = blobShadow();
     s.shadow.position.set(s.center.x, b.min.y - s.radius * 0.12, s.center.z);
     s.shadow.scale.set(s.radius * 1.5, s.radius * 0.55, 1);
-    s.shadow.material.opacity = 0.5;
     s.group = new THREE.Group();
     s.group.add(s.root, s.shadow);
     s.group.visible = false;
@@ -262,13 +299,11 @@ function start() {
 
   let cur = 0, t = 0, mode = 'show', mt = 0, target = 0;
   const OUT = 0.45, IN = 0.75;
-  function caption() {
-    $num.textContent = '0' + (cur + 1) + ' / 0' + slides.length;
-    $name.textContent = slides[cur].name;
-  }
   function show(i) {
     slides.forEach((s, k) => { s.group.visible = k === i; });
-    cur = i; t = reduce ? 99 : 0; caption();
+    cur = i; t = reduce ? 99 : 0;
+    $num.textContent = '0' + (cur + 1) + ' / 0' + slides.length;
+    $name.textContent = slides[cur].name;
   }
   function go(d) {
     target = (cur + d + slides.length) % slides.length;
@@ -325,7 +360,6 @@ function start() {
     $bar.style.transform = 'scaleX(' + (reduce ? 1 : clamp01(t / s.dur)) + ')';
     const az = -0.06 + tilt.x * 0.22, el = 0.2 - tilt.y * 0.1;
     dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-    // расстояние, при котором шар вокруг модели помещается в кадр по высоте и ширине
     const vf = THREE.MathUtils.degToRad(camera.fov / 2);
     const hf = Math.atan(Math.tan(vf) * camera.aspect);
     const dist = s.radius / Math.sin(Math.min(vf, hf)) * 0.95 * zoom;
@@ -357,11 +391,14 @@ function start() {
   run();
 }
 
-try {
-  if (box && img) start();
-} catch (e) {
+function fail(e) {
   // что-то пошло не так — оставляем обычную картинку
-  box && box.classList.remove('is-3d');
-  box && box.querySelectorAll('.hero-3d, .hero-ui').forEach((el) => el.remove());
+  box.classList.remove('is-3d');
+  box.querySelectorAll('.hero-3d, .hero-ui').forEach((el) => el.remove());
   console.warn('PRISMA hero 3D:', e);
+}
+if (box && img) {
+  // модели (~3.7 МБ) грузим после основной страницы, чтобы не тормозить каталог
+  const go = () => start().catch(fail);
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
 }
