@@ -130,14 +130,18 @@ async function slideBuds(loader) {
   hinge.position.set(0, 0.0034, -0.0084);
   scene.add(hinge); hinge.updateMatrixWorld(true);
   hinge.attach(lid);
+  // положение наушников в закрытом кейсе подобрано по геометрии: поворот на 30° вокруг вертикали
+  // относительно центра наушника, сдвиг вниз на 30 мм и назад на 8 мм — так они целиком внутри кейса
   const buds = [budR, budL].map((b, i) => {
     const s = i ? -1 : 1;
     const out = { p: b.position.clone(), q: b.quaternion.clone() };
-    // внутри кейса: ниже на 28 мм; в полёте: чуть выше и в стороны, с лёгким поворотом
-    const inside = { p: out.p.clone().add(new THREE.Vector3(0, -0.028, -0.004)), q: out.q.clone() };
+    const c = new THREE.Vector3(s * 0.0146, 0.0286, 0.0072);
+    const rq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s * deg(-30));
+    const inside = { p: out.p.clone().sub(c).applyQuaternion(rq).add(c).add(new THREE.Vector3(s * 0.002, -0.030, -0.008)), q: out.q.clone().premultiply(rq) };
+    const lifted = { p: inside.p.clone().add(new THREE.Vector3(0, 0.032, 0)), q: inside.q };   // сначала строго вверх из гнезда
     const fly = { p: out.p.clone().add(new THREE.Vector3(s * 0.007, 0.012, 0.004)),
       q: out.q.clone().premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s * -0.35, s * -0.12))) };
-    return { b, inside, fly, phase: i * 1.9 };
+    return { b, inside, lifted, fly, phase: i * 1.9 };
   });
   const model = new THREE.Group();
   scene.scale.setScalar(100);          // м → см
@@ -150,12 +154,13 @@ async function slideBuds(loader) {
       model.rotation.set(0.12, -0.5 + 0.28 * Math.sin(t * 0.5), 0);
       model.position.y = 0.18 * Math.sin(t * 1.2);
       hinge.rotation.x = deg(111) * (1 - easeBack(seg(t, 0.5, 1.6)));
-      const k = easeOut(seg(t, 1.25, 2.9));
-      buds.forEach(({ b, inside, fly, phase }) => {
-        b.visible = k > 0.01;            // в закрытом кейсе наушников не видно
-        b.position.lerpVectors(inside.p, fly.p, k);
+      buds.forEach(({ b, inside, lifted, fly, phase }, i) => {
+        const u = easeInOut(seg(t, 1.3 + i * 0.12, 2.2 + i * 0.12));   // второй наушник выходит чуть позже
+        const k = easeInOut(seg(t, 2.25 + i * 0.12, 3.35 + i * 0.12));
+        if (k <= 0) { b.position.lerpVectors(inside.p, lifted.p, u); b.quaternion.copy(inside.q); }
+        else { b.position.lerpVectors(lifted.p, fly.p, k); qa.slerpQuaternions(lifted.q, fly.q, k); b.quaternion.copy(qa); }
         b.position.y += k * 0.0016 * Math.sin(t * 1.5 + phase);
-        qa.slerpQuaternions(inside.q, fly.q, k);
+        qa.copy(b.quaternion);
         wob.setFromEuler(e.set(0, k * 0.25 * Math.sin(t * 0.8 + phase), k * 0.06 * Math.sin(t * 1.1 + phase)));
         b.quaternion.copy(qa).premultiply(wob);
       });
