@@ -6,7 +6,7 @@
   // ---------- НАСТРОЙКИ МАГАЗИНА ----------
   // Telegram-аккаунт, куда приходят заказы из корзины: юзернейм без @
   var TELEGRAM = 'user4013530';
-  var IMG = 'assets/img/p/';
+  var IMG = document.currentScript ? new URL('img/p/', document.currentScript.src).href : 'assets/img/p/';   // папка картинок рядом с app.js
   // Товары с бо́льшим числом вариантов показывают выпадающий список вместо кнопок
   var MAX_CHIPS = 4;
 

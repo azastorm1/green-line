@@ -648,7 +648,7 @@ export function carCharger({ color = 0x9a9ca0, metal = true, ports = ['a', 'c'],
 export function cableOnly(opts) { return coiledCable(opts); }
 
 // ================= ЗАЩИТА =================
-const PHONE = { w: 7.2, h: 15.0, d: 0.83, r: 1.2 };
+export const PHONE = { w: 7.2, h: 15.0, d: 0.83, r: 1.2 };
 function phoneCase({ color, clear = false, silicone = false }) {
   const g = grp();
   const W = PHONE.w + 0.36, H = PHONE.h + 0.36, R = PHONE.r + 0.18;
@@ -663,7 +663,7 @@ function phoneCase({ color, clear = false, silicone = false }) {
   return g;
 }
 // телефон без логотипов — чтобы чехол был «надет» и в вырезе были видны камеры
-function phoneBody(color = 0x3b3b3f) {
+export function phoneBody(color = 0x3b3b3f) {
   const g = grp(mesh(slab(PHONE.w, PHONE.h, PHONE.d, PHONE.r - 0.05, 0.3), MAT.satin(color, { roughness: 0.35 })));
   const camX = -(PHONE.w + 0.36) / 2 + 0.3 + 3.45 / 2, camY = (PHONE.h + 0.36) / 2 - 0.3 - 3.6 / 2;
   g.add(mesh(slab(3.15, 3.3, 0.2, 0.8, 0.06), MAT.gloss(shade(color, 0.9)), camX, camY, PHONE.d / 2 + 0.06));
