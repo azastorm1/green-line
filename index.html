@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- ?v= — номер версии: увеличивайте после правок в assets/, чтобы браузеры не показывали старые файлы из кэша -->
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=6">
 </head>
 <body>
 
@@ -46,6 +46,25 @@
     </div>
     <div class="hero-img">
       <img src="assets/img/p/hero.webp" alt="Наушники, смарт-часы и портативная колонка" width="1260" height="900" fetchpriority="high">
+    </div>
+  </div>
+</section>
+
+<!-- ВИТРИНА (какие товары показывать — список SHOWCASE в assets/app.js) -->
+<section id="showcase" class="showcase" aria-labelledby="showcaseTitle">
+  <div class="wrap">
+    <div class="show-panel">
+      <div class="show-head">
+        <div>
+          <p class="show-eyebrow">Витрина</p>
+          <h2 id="showcaseTitle">Наушники, чехлы и часы</h2>
+        </div>
+        <div class="show-nav">
+          <button type="button" class="show-arrow" data-dir="-1" aria-label="Листать назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button type="button" class="show-arrow" data-dir="1" aria-label="Листать вперёд"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div id="showTrack" class="show-track"></div>
     </div>
   </div>
 </section>
@@ -117,7 +136,7 @@
 </aside>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/products.js?v=6"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/products.js?v=7"></script>
+<script src="assets/app.js?v=7"></script>
 </body>
 </html>

@@ -98,28 +98,32 @@ add('hoco-x122', () => M.cableOnly({ a: 'usbC', b: 'lightning', color: 0xf6f6f4 
 
 // ---------- Чехлы и стёкла ----------
 const CASE = { az: 28, el: 10, fit: 0.8 };
-add('kzdoo-blue', () => M.caseSingle({ color: 0x9db9d9 }), CASE);
-add('kzdoo-burgundy', () => M.caseSingle({ color: 0x6b2740 }), CASE);
-add('kzdoo-clear', () => M.caseSingle({ color: 0xf2f4f6, clear: true }), CASE);
-add('kzdoo-black', () => M.caseSingle({ color: 0x222224 }), CASE);
-add('silicone-case', () => M.caseFan({ colors: [0xf3c2c8, 0xb9a6de, 0x2f3a4f, 0x9fc9b7] }), { az: 14, el: 10, fit: 0.82 });
+// KZDOO — для iPhone 18 Pro / Pro Max: плато камер во всю ширину
+add('kzdoo-blue', () => M.caseSingle({ color: 0x9db9d9, layout: 'ip17' }), CASE);
+add('kzdoo-burgundy', () => M.caseSingle({ color: 0x6b2740, layout: 'ip17' }), CASE);
+add('kzdoo-clear', () => M.caseSingle({ color: 0xf2f4f6, clear: true, layout: 'ip17', phone: 0xd5d7da }), CASE);
+add('kzdoo-black', () => M.caseSingle({ color: 0x222224, layout: 'ip17' }), CASE);
+add('silicone-case', () => M.caseFan({ colors: [0xf3c2c8, 0xb9a6de, 0x2f3a4f, 0x9fc9b7] }), { az: 10, el: 10, fit: 0.84 });
 add('unipro-hd', () => M.screenGlass({}), { az: 22, el: 34, fit: 0.8 });
 add('unipro-privacy', () => M.screenGlass({ privacy: true }), { az: 22, el: 34, fit: 0.8 });
 add('steve-hd', () => M.screenGlass({ border: true, phone: 0xc9cbcf }), { az: 22, el: 34, fit: 0.8 });
 add('steve-privacy', () => M.screenGlass({ privacy: true, border: true, phone: 0x2e3a5c }), { az: 22, el: 34, fit: 0.8 });
 // кольца на камеру: цвет телефона и рамок как на коробке
 const LENS = { az: 24, el: 16, fit: 0.8 };
-add('lens-blue', () => M.lensSet({ phone: 0x2c3858, ring: 0x3d5394 }), LENS);
-add('lens-silver', () => M.lensSet({ phone: 0xd5d7da, ring: 0xd9dbde }), LENS);
-add('lens-orange', () => M.lensSet({ phone: 0xd77a45, ring: 0xe0874e }), LENS);
+// кольца для iPhone 17 Pro — на плато; для 16 Pro — на квадратном блоке
+add('lens-blue', () => M.lensSet({ phone: 0x2c3858, ring: 0x3d5394, layout: 'ip17' }), LENS);
+add('lens-silver', () => M.lensSet({ phone: 0xd5d7da, ring: 0xd9dbde, layout: 'ip17' }), LENS);
+add('lens-orange', () => M.lensSet({ phone: 0xd77a45, ring: 0xe0874e, layout: 'ip17' }), LENS);
 add('lens-gold', () => M.lensSet({ phone: 0xbfa58c, ring: 0xd0b48a }), LENS);
 add('lens-s26', () => M.lensSet({ phone: 0x2a2b2e, ring: 0x1c1c1e, layout: 's26' }), LENS);
 // прозрачные чехлы Green Lion Delgado
-add('delgado-clear', () => M.clearCase({ phone: 0xd77a45 }), CASE);
-add('delgado-magsafe', () => M.clearCase({ phone: 0x2c3858, magsafe: true }), CASE);
+// прозрачный чехол на серебристом телефоне — чтобы не казалось, что сам чехол цветной
+add('delgado-clear', () => M.clearCase({ phone: 0xd5d7da, layout: 'ip17' }), CASE);
+add('delgado-magsafe', () => M.clearCase({ phone: 0x2c3858, magsafe: true, layout: 'ip17' }), CASE);
+add('delgado-magsafe-15', () => M.clearCase({ phone: 0x8a8b8f, magsafe: true }), CASE);   // iPhone 15 Pro
 add('delgado-s26', () => M.clearCase({ phone: 0x3b3c40, layout: 's26' }), CASE);
 // трикотажные чехлы Knit Phone
-add('knit-case', () => M.knitFan({}), { az: 14, el: 10, fit: 0.82 });
+add('knit-case', () => M.knitFan({}), { az: 10, el: 10, fit: 0.84 });
 
 // ---------- Фото и видео ----------
 const MIC = { az: 22, el: 28, fit: 0.8 };

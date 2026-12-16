@@ -330,24 +330,30 @@ export function coiledCable({ color = 0xf2f2f0, a = 'usbC', b = 'usbC', loops = 
 
 // ================= НАУШНИКИ =================
 function earbud({ color, tip = 0x9a9a9a, stem = false, finish = 'matte' }) {
-  const m = finish === 'gloss' ? MAT.gloss(color) : MAT.plastic(color, { roughness: 0.5 });
+  const m = finish === 'gloss' ? MAT.gloss(color) : MAT.plastic(color, { roughness: 0.42, clearcoat: 0.4 });
   const g = grp();
-  const head = mesh(new THREE.SphereGeometry(1, 48, 32), m); head.scale.set(1.0, 0.86, 0.8); g.add(head);
-  g.add(mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.7, 24), m, 0.15, -0.2, 0.75, PI / 2.4));
-  const tipG = lathe([[0, 0], [0.55, 0, 0.25], [0.6, 0.35, 0.2], [0.3, 0.62, 0.1], [0, 0.62]]);
-  g.add(mesh(tipG, MAT.soft(tip, { roughness: 0.6 }), 0.22, -0.42, 1.12, PI / 2.4 - PI / 2 + PI, 0, 0));
-  if (stem) g.add(mesh(new THREE.CapsuleGeometry(0.3, 2.1, 8, 20), m, -0.15, -1.5, -0.1, 0.2, 0, 0.12));
-  // сенсорная площадка
-  g.add(mesh(new THREE.CircleGeometry(0.42, 32), MAT.gloss(shade(color, 0.8)), -0.05, 0.2, -0.81, 0, PI, 0));
+  // корпус-капля
+  const head = mesh(new THREE.SphereGeometry(1, 64, 48), m); head.scale.set(1.0, 0.8, 0.7); g.add(head);
+  // звуковод под углом и силиконовая насадка-«грибок»
+  const ang = PI / 2.6;
+  g.add(mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.55, 32), m, 0.28, -0.38, 0.95, ang));
+  const tipG = lathe([[0, 0], [0.18, 0], [0.5, 0.08, 0.12], [0.58, 0.3, 0.18], [0.42, 0.55, 0.2], [0.2, 0.62, 0.08], [0, 0.63]]);
+  g.add(mesh(tipG, MAT.soft(tip, { roughness: 0.55, sheen: 0.2 }), 0.34, -0.46, 1.12, ang - PI / 2 + PI, 0, 0));
+  if (stem) g.add(mesh(new THREE.CapsuleGeometry(0.28, 2.1, 8, 24), m, -0.15, -1.5, -0.1, 0.2, 0, 0.12));
+  // глянцевая сенсорная площадка, ободок и отверстие микрофона снаружи
+  const pad = mesh(new THREE.CircleGeometry(0.52, 48), MAT.gloss(shade(color, 0.75), { clearcoat: 1 }), -0.02, 0.06, -0.615, 0, PI, 0); pad.scale.set(1, 0.78, 1); g.add(pad);
+  const rim = mesh(new THREE.RingGeometry(0.52, 0.56, 48), MAT.metal(0x9a9ca0, { roughness: 0.3 }), -0.02, 0.06, -0.614, 0, PI, 0); rim.scale.set(1, 0.78, 1); g.add(rim);
+  g.add(mesh(new THREE.CircleGeometry(0.045, 12), MAT.matte(0x050505), 0.62, 0.38, -0.47, 0, PI - 0.6, 0));
   return g;
 }
 export function tws({ color = 0x1c1c1e, w = 6.2, h = 4.6, d = 2.8, r = 1.9, finish = 'matte', stem = false, display = false, led = 0xffffff, tip } = {}) {
   const m = finish === 'gloss' ? MAT.gloss(color) : MAT.plastic(color, { roughness: 0.52 });
   const g = grp();
   const split = h * 0.6, gap = 0.035;
-  g.add(mesh(slab(w, split, d, [r, r, 0.12, 0.12]), m, 0, split / 2, 0));
-  g.add(mesh(slab(w, h - split - gap, d, [0.12, 0.12, r, r]), m, 0, split + gap + (h - split - gap) / 2, 0));
-  g.add(mesh(new THREE.BoxGeometry(w * 0.86, gap * 1.1, d * 0.86), MAT.matte(0x050505), 0, split + gap / 2, 0));
+  // корпус-«галька» одним куском: края скруглены и в толщину; линия крышки — тонкий тёмный шов
+  const bv = d * 0.42;
+  g.add(mesh(slab(w, h, d, r, bv), m, 0, h / 2, 0));
+  g.add(mesh(frame(w + 0.012, d + 0.012, bv + 0.006, 0.04, gap), MAT.matte(0x050505), 0, split + gap / 2, 0, PI / 2, 0, 0));
   g.add(mesh(new THREE.CircleGeometry(0.09, 20), MAT.glow(led, 2.2), 0, split * 0.62, d / 2 + 0.005));
   if (display) {
     g.add(mesh(slab(2.0, 0.8, 0.06, 0.25), MAT.gloss(0x050505), 0, split * 0.42, d / 2 - 0.01));
@@ -649,44 +655,74 @@ export function cableOnly(opts) { return coiledCable(opts); }
 
 // ================= ЗАЩИТА =================
 const PHONE = { w: 7.2, h: 15.0, d: 0.83, r: 1.2 };
-function phoneCase({ color, clear = false, silicone = false }) {
+// вырез под камеры в чехле: 'ip' — квадратный блок (iPhone 11–16), 'ip17' — плато во всю ширину (iPhone 17 Pro / 18 Pro)
+function camHole(layout, W, H) {
+  if (layout === 'ip17') return { w: W - 0.56, h: 4.5, r: 1.0, x: 0, y: H / 2 - 0.28 - 2.25 };
+  const w = 3.45, h = 3.6;
+  return { w, h, r: 0.85, x: -W / 2 + 0.3 + w / 2, y: H / 2 - 0.3 - h / 2 };
+}
+function phoneCase({ color, clear = false, silicone = false, layout = 'ip' }) {
   const g = grp();
   const W = PHONE.w + 0.36, H = PHONE.h + 0.36, R = PHONE.r + 0.18;
   const mat = silicone ? MAT.soft(color, { roughness: 0.72, sheen: 0.5 })
     : clear ? MAT.glass({ color, roughness: 0.42, transmission: 0.92, thickness: 0.25 })
       : MAT.plastic(color, { roughness: 0.55, transmission: 0.12, thickness: 0.2 });
-  const camW = 3.45, camH = 3.6, camX = -W / 2 + 0.3 + camW / 2, camY = H / 2 - 0.3 - camH / 2;
-  g.add(mesh(slab(W, H, 0.17, R, 0.06, { holes: [{ w: camW, h: camH, r: 0.85, x: camX, y: camY }] }), mat, 0, 0, 0.6));
+  const c = camHole(layout, W, H);
+  g.add(mesh(slab(W, H, 0.17, R, 0.06, { holes: [c] }), mat, 0, 0, 0.6));
   g.add(mesh(frame(W, H, R, silicone ? 0.24 : 0.16, 1.2), mat, 0, 0, 0.05));
-  g.add(mesh(frame(camW + 0.3, camH + 0.3, 1.0, 0.16, 0.22), mat, camX, camY, 0.78));
-  if (!silicone) g.add(mesh(new THREE.TorusGeometry(1.9, 0.035, 8, 96), MAT.plastic(shade(color, clear ? 0.8 : 0.86), { roughness: 0.4 }), 0, -0.6, 0.69));
+  g.add(mesh(frame(c.w + 0.3, c.h + 0.3, c.r + 0.15, 0.16, 0.22), mat, c.x, c.y, 0.78));
+  if (!silicone) g.add(mesh(new THREE.TorusGeometry(1.9, 0.035, 8, 96), MAT.plastic(shade(color, clear ? 0.8 : 0.86), { roughness: 0.4 }), 0, layout === 'ip17' ? -1.2 : -0.6, 0.69));
   return g;
 }
+// объектив: металлическая оправа, чёрное стекло, синеватый блик линзы
+function camLens(g, color, x, y, z, r = 0.66) {
+  g.add(mesh(new THREE.CylinderGeometry(r, r + 0.02, 0.42, 48), MAT.metal(shade(color, 1.15)), x, y, z, PI / 2));
+  g.add(mesh(new THREE.CylinderGeometry(r - 0.16, r - 0.16, 0.44, 48), MAT.gloss(0x05060a), x, y, z + 0.01, PI / 2));
+  g.add(mesh(new THREE.CircleGeometry(r * 0.3, 24), MAT.gloss(0x1b2a4a), x, y, z + 0.24));
+}
 // телефон без логотипов — чтобы чехол был «надет» и в вырезе были видны камеры
-function phoneBody(color = 0x3b3b3f) {
+const LENS_IP = [[-0.72, 0.78], [-0.72, -0.78], [0.78, 0]];        // объективы iPhone от центра блока камер
+const camBlockIP = () => ({ x: -(PHONE.w + 0.36) / 2 + 0.3 + 3.45 / 2, y: (PHONE.h + 0.36) / 2 - 0.3 - 3.6 / 2 });
+// iPhone 17 Pro / 18 Pro: алюминиевое плато во всю ширину, три объектива треугольником слева, вспышка и LiDAR справа
+const IP17 = { pw: PHONE.w - 0.4, ph: 4.3, pd: 0.24, y: PHONE.h / 2 - 0.12 - 2.15, lx: -1.55, lr: 0.8 };
+// у 17 Pro объективы крупнее, чем у 15–16 Pro
+const lens17 = () => LENS_IP.map(([x, y]) => [IP17.lx + x * 1.2, IP17.y + y * 1.2]);
+function phoneBody(color = 0x3b3b3f, layout = 'ip') {
   const g = grp(mesh(slab(PHONE.w, PHONE.h, PHONE.d, PHONE.r - 0.05, 0.3), MAT.satin(color, { roughness: 0.35 })));
-  const camX = -(PHONE.w + 0.36) / 2 + 0.3 + 3.45 / 2, camY = (PHONE.h + 0.36) / 2 - 0.3 - 3.6 / 2;
+  if (layout === 'ip17') {
+    const top = PHONE.d / 2 + IP17.pd;
+    g.add(mesh(slab(IP17.pw, IP17.ph, IP17.pd * 2, 1.0, 0.1), MAT.satin(shade(color, 1.04), { roughness: 0.3 }), 0, IP17.y, PHONE.d / 2));
+    lens17().forEach(([x, y]) => camLens(g, color, x, y, top + 0.12, IP17.lr));
+    g.add(mesh(new THREE.CircleGeometry(0.3, 24), MAT.matte(0xfff3d6), 1.9, IP17.y + 0.85, top + 0.005));
+    g.add(mesh(new THREE.CircleGeometry(0.28, 24), MAT.gloss(0x0c0c0e), 1.9, IP17.y - 0.85, top + 0.005));
+    g.add(mesh(new THREE.CircleGeometry(0.07, 12), MAT.gloss(0x0c0c0e), 1.0, IP17.y + 1.55, top + 0.005));
+    return g;
+  }
+  const { x: camX, y: camY } = camBlockIP();
   g.add(mesh(slab(3.15, 3.3, 0.2, 0.8, 0.06), MAT.gloss(shade(color, 0.9)), camX, camY, PHONE.d / 2 + 0.06));
-  [[-0.72, 0.78], [-0.72, -0.78], [0.78, 0]].forEach(([x, y]) => {
-    g.add(mesh(new THREE.CylinderGeometry(0.66, 0.68, 0.42, 48), MAT.metal(shade(color, 1.15)), camX + x, camY + y, PHONE.d / 2 + 0.3, PI / 2));
-    g.add(mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.44, 48), MAT.gloss(0x05060a), camX + x, camY + y, PHONE.d / 2 + 0.31, PI / 2));
-    g.add(mesh(new THREE.CircleGeometry(0.2, 24), MAT.gloss(0x1b2a4a), camX + x, camY + y, PHONE.d / 2 + 0.54));
-  });
+  LENS_IP.forEach(([x, y]) => camLens(g, color, camX + x, camY + y, PHONE.d / 2 + 0.3, 0.68));
   g.add(mesh(new THREE.CircleGeometry(0.22, 20), MAT.matte(0xfff3d6), camX + 0.78, camY + 1.2, PHONE.d / 2 + 0.17));
   return g;
 }
-export function caseSingle({ color = 0x9cb8d8, clear = false } = {}) {
-  const c = phoneCase({ color, clear });
-  c.add(put(phoneBody(), 0, 0, 0.1));
+export function caseSingle({ color = 0x9cb8d8, clear = false, layout = 'ip', phone = 0x3b3b3f } = {}) {
+  const c = phoneCase({ color, clear, layout });
+  c.add(put(phoneBody(phone, layout), 0, 0, 0.1));
   return grp(put(c, 0, PHONE.h / 2 + 0.6, 0, -0.16, 0, 0));
 }
-export function caseFan({ colors = [0xf2c3c8, 0xbba9dd, 0x2f3a4f] } = {}) {
+// несколько чехлов веером: стоят параллельно со сдвигом, правый ближе к камере — не пересекаются,
+// в каждом телефон, поэтому в вырезе видны камеры, а не соседний чехол
+function fan(items, make, { phone = 0x3b3b3f, layout = 'ip' } = {}) {
   const g = grp();
-  colors.forEach((c, i) => {
-    const k = i - (colors.length - 1) / 2;
-    g.add(put(phoneCase({ color: c, silicone: true }), k * 5.2, PHONE.h / 2 + 0.6 + Math.abs(k) * -0.2, -Math.abs(k) * 2.2, -0.16, -k * 0.3, -k * 0.03));
+  items.forEach((it, i) => {
+    const k = i - (items.length - 1) / 2;
+    const c = make(it, i);
+    c.add(put(phoneBody(phone, layout), 0, 0, 0.1));
+    g.add(put(c, k * 5.0, PHONE.h / 2 + 0.6, i * 1.5, -0.16, 0.22, 0));
   });
   return g;
+}
+export function caseFan({ colors = [0xf2c3c8, 0xbba9dd, 0x2f3a4f], layout = 'ip', phone } = {}) {
+  return fan(colors, (c) => phoneCase({ color: c, silicone: true, layout }), { layout, phone });
 }
 export function screenGlass({ privacy = false, border = false, phone = 0x3a3a3e } = {}) {
   const g = grp();
@@ -708,8 +744,6 @@ export function screenGlass({ privacy = false, border = false, phone = 0x3a3a3e 
 }
 
 // ---------- телефоны в цвете: для колец на камеру и прозрачных чехлов ----------
-const LENS_IP = [[-0.72, 0.78], [-0.72, -0.78], [0.78, 0]];        // объективы iPhone от центра блока камер
-const camBlockIP = () => ({ x: -(PHONE.w + 0.36) / 2 + 0.3 + 3.45 / 2, y: (PHONE.h + 0.36) / 2 - 0.3 - 3.6 / 2 });
 const S26 = { w: 7.6, h: 16.0, d: 0.86, r: 0.55 };                   // Galaxy Ultra: углы почти прямые
 const LENS_S26 = [[-2.45, 6.45, 0.62], [-2.45, 4.95, 0.62], [-2.45, 3.45, 0.62], [-1.0, 5.7, 0.5]];   // x, y, радиус
 function phoneS26(color = 0x2a2b2e) {
@@ -740,9 +774,12 @@ function focusBox(w, h, d, x, y, z) {
 // кольца на камеру: крупный план блока камер, как на коробке
 export function lensSet({ phone = 0x2e3a5c, ring = 0x3b4f8f, layout = 'iphone' } = {}) {
   const s26 = layout === 's26';
-  const ph = s26 ? phoneS26(phone) : phoneBody(phone);
+  const ph = s26 ? phoneS26(phone) : phoneBody(phone, layout);
   let lenses, z;
-  if (s26) {
+  if (layout === 'ip17') {
+    lenses = lens17().map(([x, y]) => [x, y, IP17.lr - 0.02]); z = PHONE.d / 2 + IP17.pd + 0.14;
+    ph.add(focusBox(5.6, 5.0, 0.8, IP17.lx + 0.5, IP17.y - 0.1, PHONE.d / 2 + 0.4));
+  } else if (s26) {
     lenses = LENS_S26; z = S26.d / 2 - 0.01;
     ph.add(focusBox(4.6, 5.6, 0.8, -1.75, 4.95, S26.d / 2 + 0.2));
   } else {
@@ -766,17 +803,17 @@ export function clearCase({ phone = 0xd8d9dc, magsafe = false, layout = 'iphone'
     c.add(mesh(slab(W, H, 0.17, R, 0.06, { holes }), mat, 0, 0, back));
     holes.forEach((hh) => c.add(mesh(new THREE.TorusGeometry(hh.w / 2 + 0.04, 0.05, 10, 64), mat, hh.x, hh.y, back + 0.09)));
   } else {
-    const camW = 3.45, camH = 3.6, camX = -W / 2 + 0.3 + camW / 2, camY = H / 2 - 0.3 - camH / 2;
-    c.add(mesh(slab(W, H, 0.17, R, 0.06, { holes: [{ w: camW, h: camH, r: 0.85, x: camX, y: camY }] }), mat, 0, 0, back));
-    c.add(mesh(frame(camW + 0.3, camH + 0.3, 1.0, 0.16, 0.22), mat, camX, camY, back + 0.18));
+    const h = camHole(layout, W, H);
+    c.add(mesh(slab(W, H, 0.17, R, 0.06, { holes: [h] }), mat, 0, 0, back));
+    c.add(mesh(frame(h.w + 0.3, h.h + 0.3, h.r + 0.15, 0.16, 0.22), mat, h.x, h.y, back + 0.18));
   }
   c.add(mesh(frame(W, H, R, 0.16, 1.2), mat, 0, 0, 0.05));
   if (magsafe) {
-    const ms = MAT.matte(0xf3f3f1, { roughness: 0.5 });
-    c.add(mesh(new THREE.RingGeometry(1.7, 2.05, 96), ms, 0, -0.6, back + 0.087));
-    c.add(mesh(slab(0.34, 1.0, 0.01, 0.17, 0.004), ms, 0, -3.3, back + 0.088));
+    const ms = MAT.matte(0xf3f3f1, { roughness: 0.5 }), my = layout === 'ip17' ? -1.2 : -0.6;
+    c.add(mesh(new THREE.RingGeometry(1.7, 2.05, 96), ms, 0, my, back + 0.087));
+    c.add(mesh(slab(0.34, 1.0, 0.01, 0.17, 0.004), ms, 0, my - 2.7, back + 0.088));
   }
-  c.add(put(s26 ? phoneS26(phone) : phoneBody(phone), 0, 0, 0.1));
+  c.add(put(s26 ? phoneS26(phone) : phoneBody(phone, layout), 0, 0, 0.1));
   return grp(put(c, 0, H / 2 + 0.6, 0, -0.16, 0, 0));
 }
 // трикотажный чехол: полосы с переходом цвета, чёрные борта, металлическая рамка камеры
@@ -805,24 +842,21 @@ function knitMap(key, top, bottom, W, H) {
   t.repeat.set(1 / W, 1 / H); t.offset.set(0.5, 0.5);
   return t;
 }
-function knitShell(top, bottom, key) {
+function knitShell(top, bottom, key, layout = 'ip17') {
   const W = PHONE.w + 0.36, H = PHONE.h + 0.36, R = PHONE.r + 0.18;
-  const camW = 3.45, camH = 3.6, camX = -W / 2 + 0.3 + camW / 2, camY = H / 2 - 0.3 - camH / 2;
+  const h = camHole(layout, W, H);
   const map = knitMap(key, top, bottom, W, H);
   const fab = new THREE.MeshStandardMaterial({ map, roughness: 0.92, bumpMap: map, bumpScale: 1.6 });
   const g = grp();
-  g.add(mesh(slab(W, H, 0.17, R, 0.05, { holes: [{ w: camW, h: camH, r: 0.85, x: camX, y: camY }], keepUV: true }), fab, 0, 0, 0.6));
+  g.add(mesh(slab(W, H, 0.17, R, 0.05, { holes: [h], keepUV: true }), fab, 0, 0, 0.6));
   g.add(mesh(frame(W, H, R, 0.17, 1.2), MAT.matte(0x161617, { roughness: 0.6 }), 0, 0, 0.05));
-  g.add(mesh(frame(camW + 0.3, camH + 0.3, 1.0, 0.16, 0.24), MAT.satin(0x3a3b3f, { roughness: 0.3 }), camX, camY, 0.8));
+  g.add(mesh(frame(h.w + 0.3, h.h + 0.3, h.r + 0.15, 0.16, 0.24), MAT.satin(0x3a3b3f, { roughness: 0.3 }), h.x, h.y, 0.8));
+  // MagSafe: магнитное кольцо под тканью чуть проступает
+  g.add(mesh(new THREE.TorusGeometry(1.9, 0.04, 8, 96), MAT.matte(0x111112, { roughness: 0.7, transparent: true, opacity: 0.35 }), 0, -1.2, 0.69));
   return g;
 }
-export function knitFan({ sets = [['#3a2c6e', '#7b2a42'], ['#1d4f9e', '#3a78c9'], ['#1b1b1d', '#6c6c71'], ['#b4b5b9', '#e1e1e4']] } = {}) {
-  const g = grp();
-  sets.forEach(([a, b], i) => {
-    const k = i - (sets.length - 1) / 2;
-    g.add(put(knitShell(a, b, 'k' + i), k * 5.2, PHONE.h / 2 + 0.6 + Math.abs(k) * -0.2, -Math.abs(k) * 2.2, -0.16, -k * 0.3, -k * 0.03));
-  });
-  return g;
+export function knitFan({ sets = [['#3a2c6e', '#7b2a42'], ['#1d4f9e', '#3a78c9'], ['#1b1b1d', '#6c6c71'], ['#b4b5b9', '#e1e1e4']], layout = 'ip17', phone = 0x3b3b3f } = {}) {
+  return fan(sets, ([a, b], i) => knitShell(a, b, 'k' + i, layout), { layout, phone });
 }
 
 // ================= ФОТО И ВИДЕО =================

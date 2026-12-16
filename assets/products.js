@@ -169,7 +169,7 @@ window.PRISMA_PRODUCTS = [
         { name: 'iPhone 17 / 18 Pro Max', img: 'knit-case', code: 'PR-164', price: 250000 },
         { name: 'Galaxy S26 Ultra', img: 'knit-case', code: 'PR-163', price: 250000 }] },
   { id: 'greenlion-delgado', brand: 'Green Lion', name: 'Прозрачный чехол Delgado', cat: 'Чехлы и стёкла', note: 'Тонкий и лёгкий', price: null,
-    v: [{ name: 'iPhone 15 Pro, MagSafe', img: 'delgado-magsafe', code: 'PR-143', price: 150000 },
+    v: [{ name: 'iPhone 15 Pro, MagSafe', img: 'delgado-magsafe-15', code: 'PR-143', price: 150000 },
         { name: 'iPhone 17 Pro', img: 'delgado-clear', code: 'PR-144', price: 150000 },
         { name: 'iPhone 17 Pro, MagSafe', img: 'delgado-magsafe', code: 'PR-166', price: 150000 },
         { name: 'iPhone 17 Pro Max', img: 'delgado-clear', code: 'PR-167', price: 150000 },

@@ -30,7 +30,8 @@ const url = `http://127.0.0.1:${server.address().port}/studio.html`;
 const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: true,
-  args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--window-size=800,800'],
+  // NO_SANDBOX=1 — для Linux-серверов, где песочница Chrome недоступна (страница своя, локальная)
+  args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--window-size=800,800'].concat(process.env.NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
 });
 let failed = 0;
 try {
