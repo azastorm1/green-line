@@ -51,7 +51,7 @@ const PH = { w: 6.98, h: 14.59, back: -0.735, screenW: 6.62, screenH: 14.26, scr
 // изображение на экране — своя картинка поверх модели (обои Apple с модели убраны)
 function phoneScreen(tex) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(PH.screenW, PH.screenH),
-    new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, toneMapped: false }));   // не transparent: иначе не видно сквозь стекло (transmission)
+    new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, toneMapped: false }));   // не transparent: так экран всегда рисуется раньше стекла
   m.position.z = 0.012;
   return m;
 }
@@ -63,18 +63,33 @@ function islandAndEnd(g, w) {
   g.fillStyle = '#000'; rrect(g, w * 0.36, w * 0.035, w * 0.28, w * 0.082, w * 0.041); g.fill();
   g.restore();
 }
+// обои: светлый градиент с цветными размытыми пятнами и стеклянным треугольником — как логотип PRISMA
 function lockScreen() {
+  const now = new Date();
+  const date = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   return canvasTexture(512, 1104, (g, w, h) => {
     screenBase(g, w, h);
-    const bg = g.createLinearGradient(0, 0, w * 0.4, h);
-    bg.addColorStop(0, '#ffb36b'); bg.addColorStop(0.45, '#ff6a2b'); bg.addColorStop(1, '#2a0f08');
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#efe4ff'); bg.addColorStop(0.5, '#ffe3d1'); bg.addColorStop(1, '#fff1e4');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    const glow = g.createRadialGradient(w * 0.8, h * 0.62, 0, w * 0.8, h * 0.62, w * 0.9);
-    glow.addColorStop(0, 'rgba(255,230,200,.55)'); glow.addColorStop(1, 'rgba(255,230,200,0)');
-    g.fillStyle = glow; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,.92)'; g.textAlign = 'center';
-    g.font = '500 30px Onest, system-ui, Arial'; g.fillText('среда, 16 декабря', w / 2, 200);
-    g.font = '600 150px Onest, system-ui, Arial'; g.fillText('9:41', w / 2, 345);
+    g.save(); g.filter = 'blur(46px)';
+    [['#ff7a1a', 0.22, 0.74, 170], ['#8e6bff', 0.84, 0.5, 190], ['#2fc6ff', 0.66, 0.9, 150], ['#ff4f8b', 0.3, 0.42, 120]].forEach(([c, x, y, r]) => {
+      g.fillStyle = c; g.globalAlpha = 0.75; g.beginPath(); g.arc(w * x, h * y, r, 0, 2 * PI); g.fill();
+    });
+    g.restore();
+    // стеклянный треугольник
+    const cx = w * 0.5, cy = h * 0.66, r = 150;
+    const A = [cx, cy - r * 1.05], B = [cx - r * 1.1, cy + r * 0.85], C = [cx + r * 1.1, cy + r * 0.85];
+    g.save(); g.lineJoin = 'round'; g.lineWidth = 26;
+    g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.lineTo(...C); g.closePath();
+    const fill = g.createLinearGradient(B[0], A[1], C[0], C[1]); fill.addColorStop(0, 'rgba(255,255,255,.55)'); fill.addColorStop(1, 'rgba(255,255,255,.12)');
+    g.strokeStyle = fill; g.fillStyle = fill; g.stroke(); g.fill();
+    g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,255,255,.95)'; g.stroke();
+    g.restore();
+    g.fillStyle = '#1c1b2b'; g.textAlign = 'center';
+    g.font = '500 30px Onest, system-ui, Arial'; g.fillText(date, w / 2, 200);
+    g.font = '600 150px Onest, system-ui, Arial'; g.fillText(time, w / 2, 345);
     islandAndEnd(g, w);
   });
 }
@@ -155,16 +170,19 @@ function slideGlass(phoneSrc) {
   phone.add(phoneScreen(lockScreen()));
   root.add(phone);
   // само стекло: тонкая прозрачная пластина со скруглёнными углами и фаской
-  const W = 6.76, H = 14.4, R = 0.95, T = 0.035;
+  // форма — как у экрана iPhone: скругления по дуге, а не прямые углы
+  const W = 6.74, H = 14.38, R = 1.0, T = 0.035;
   const shape = new THREE.Shape();
-  shape.moveTo(-W / 2 + R, -H / 2); shape.lineTo(W / 2 - R, -H / 2); shape.quadraticCurveTo(W / 2, -H / 2, W / 2, -H / 2 + R);
-  shape.lineTo(W / 2, H / 2 - R); shape.quadraticCurveTo(W / 2, H / 2, W / 2 - R, H / 2);
-  shape.lineTo(-W / 2 + R, H / 2); shape.quadraticCurveTo(-W / 2, H / 2, -W / 2, H / 2 - R);
-  shape.lineTo(-W / 2, -H / 2 + R); shape.quadraticCurveTo(-W / 2, -H / 2, -W / 2 + R, -H / 2);
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.03, bevelSegments: 3, curveSegments: 16 });
+  shape.moveTo(-W / 2 + R, -H / 2);
+  shape.lineTo(W / 2 - R, -H / 2); shape.absarc(W / 2 - R, -H / 2 + R, R, -PI / 2, 0, false);
+  shape.lineTo(W / 2, H / 2 - R); shape.absarc(W / 2 - R, H / 2 - R, R, 0, PI / 2, false);
+  shape.lineTo(-W / 2 + R, H / 2); shape.absarc(-W / 2 + R, H / 2 - R, R, PI / 2, PI, false);
+  shape.lineTo(-W / 2, -H / 2 + R); shape.absarc(-W / 2 + R, -H / 2 + R, R, PI, PI * 1.5, false);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.035, bevelSegments: 4, curveSegments: 24 });
+  // без transmission (это отдельный проход рендера на каждый кадр — тормозит на телефонах): полупрозрачное стекло с отражениями
   const glass = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, roughness: 0.02, metalness: 0, transmission: 1, thickness: 0.05, ior: 1.5,
-    clearcoat: 1, clearcoatRoughness: 0.02, specularIntensity: 1, envMapIntensity: 1.4,
+    color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false,
+    clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2,
   }));
   const holder = new THREE.Group(); holder.add(glass);
   phone.add(holder);
@@ -249,7 +267,9 @@ async function start() {
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  // на телефонах — меньше пикселей: картинка почти не теряет, а кадров в секунду заметно больше
+  const mobile = window.matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.3 : 1.6));
   const canvas = renderer.domElement;
   canvas.className = 'hero-3d';
   canvas.setAttribute('aria-hidden', 'true');
@@ -369,6 +389,8 @@ async function start() {
   }
 
   resize();
+  // заранее отрисовать каждый слайд: шейдеры и текстуры готовятся сейчас, а не в момент переключения (иначе рывок)
+  slides.forEach((s, i) => { show(i); t = 99; frame(0); });
   show(debug ? Math.max(1, Math.min(+debug[1], slides.length)) - 1 : 0);
   if (debug && debug[2] != null) t = +debug[2];
   frame(0);
