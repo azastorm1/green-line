@@ -31,6 +31,21 @@ add('hoco-w113', () => M.overEar({ color: 0x18181a, accent: 0x2a2a2c, gaming: tr
 add('hoco-w106', () => M.overEar({ color: 0x141416, accent: 0x1f8f4a, gaming: true, mic: true, rgb: 0x2bd96b }), GAME);
 add('hoco-w119', () => M.overEar({ color: 0x141416, accent: 0x2a2a2c, gaming: true, mic: true, rgb: 'rainbow' }), GAME);
 add('hoco-w124', () => M.overEar({ color: 0x1a1a1c, accent: 0x2bd96b, gaming: true, rgb: 0x2bd96b }), GAME);
+// Guess: «Studio Quality Sound» (овальные чашки) и модель с круглыми чашками
+add('guess-pink', () => M.overEar({ color: 0xe6b3bc, cushion: 0xd49ea8, band: 0xe6b3bc, trim: 0xd9b58a, oval: 1.12 }), OVER);
+add('guess-brown', () => M.overEar({ color: 0x3b2a22, cushion: 0x2a1d17, band: 0x3b2a22, trim: 0xc9a86a, oval: 1.12 }), OVER);
+add('guess-beige', () => M.overEar({ color: 0xe4d6c0, cushion: 0xd6c5ab, band: 0xe4d6c0 }), OVER);
+add('guess-black', () => M.overEar({ color: 0x1c1c1e, cushion: 0x161616, accent: 0xc9a03a, trim: 0xd4af37 }), OVER);
+// hoco W35 Air «Air Light» — прямоугольные чашки, W35 Max и W63 — круглые
+add('hoco-w35air-blue', () => M.overEar({ style: 'max', color: 0x5d72a8, cushion: 0x7083b3, band: 0x6a7cb0 }), OVER);
+add('hoco-w35air-black', () => M.overEar({ style: 'max', color: 0x2e2f33, cushion: 0x232427, band: 0x2a2b2f }), OVER);
+add('hoco-w35max-black', () => M.overEar({ color: 0x1d1d1f, accent: 0x3a3a3c, oval: 1.08 }), OVER);
+add('hoco-w35max-red', () => M.overEar({ color: 0xcf4f58, accent: 0xd9666e, band: 0xcf4f58, oval: 1.08 }), OVER);
+add('hoco-w63-silver', () => M.overEar({ color: 0xc9cbcf, accent: 0xb7b9bd, band: 0xc0c2c6, cushion: 0x3a3b3e, trim: 0x8d9095, oval: 1.15 }), OVER);
+add('hoco-w63-black', () => M.overEar({ color: 0x1f1f21, accent: 0x343437, trim: 0x6b6d72, oval: 1.15 }), OVER);
+// белые вкладыши с шумоподавлением: кейс пошире (с амбушюрами) и поуже
+add('tws-anc', () => M.tws({ color: 0xf5f5f3, w: 6.0, h: 4.5, d: 2.2, r: 1.9, finish: 'gloss', stem: true, tip: 0xeeeeee }), TWS);
+add('tws-anc-open', () => M.tws({ color: 0xf5f5f3, w: 5.0, h: 4.7, d: 2.2, r: 2.1, finish: 'gloss', stem: true, tip: 0xf2f2f2 }), TWS);
 
 // ---------- Колонки ----------
 const SPK = { az: 24, el: 14, fit: 0.78 };
@@ -95,6 +110,18 @@ add('hoco-x109-ac', () => M.cableOnly({ a: 'usbA', b: 'usbC', color: 0xf2f2f0 })
 add('hoco-x109-cc', () => M.cableOnly({ a: 'usbC', b: 'usbC', color: 0xf2f2f0 }), CAB);
 add('hoco-x109-micro', () => M.cableOnly({ a: 'usbA', b: 'micro', color: 0xf2f2f0 }), CAB);
 add('hoco-x122', () => M.cableOnly({ a: 'usbC', b: 'lightning', color: 0xf6f6f4 }), CAB);
+// HDMI 2.0: синие разъёмы, тёмная оплётка
+add('hdmi-cable', () => M.cableOnly({ a: 'hdmi', b: 'hdmi', color: 0x1f2740, plug: 0x2f6fd8, r: 0.28, R: 3.9, loops: 2, braided: true }), CAB);
+// чёрные сетевые зарядки USB-C, с кабелем и без
+add('charger-25w', () => M.wallCharger({ color: 0x1a1a1c, ports: ['c'] }), CHG);
+const KIT = { az: 24, el: 22, fit: 0.8 };
+add('charger-25w-kit', () => M.chargerKit({ color: 0x1a1a1c, ports: ['c'], cable: { color: 0x1c1c1e } }), KIT);
+add('charger-45w-kit', () => M.chargerKit({ color: 0x1a1a1c, ports: ['c'], big: true, cable: { color: 0x1c1c1e } }), KIT);
+add('cable-cc-black', () => M.cableOnly({ a: 'usbC', b: 'usbC', color: 0x1c1c1e }), CAB);
+// белые зарядки USB-A с кабелем USB-A — USB-C
+add('xiaomi-hc90', () => M.chargerKit({ color: 0xf4f4f2, ports: ['a'], big: true, cable: { a: 'usbA', b: 'usbC' } }), KIT);
+add('xiaomi-hc67', () => M.chargerKit({ color: 0xf4f4f2, ports: ['a'], cable: { a: 'usbA', b: 'usbC' } }), KIT);
+add('charger-33w-kit', () => M.chargerKit({ color: 0xf4f4f2, ports: ['a'], cube: true, cable: { a: 'usbA', b: 'usbC' } }), KIT);
 
 // ---------- Чехлы и стёкла ----------
 const CASE = { az: 28, el: 10, fit: 0.8 };
@@ -124,6 +151,22 @@ add('delgado-magsafe-15', () => M.clearCase({ phone: 0x8a8b8f, magsafe: true }),
 add('delgado-s26', () => M.clearCase({ phone: 0x3b3c40, layout: 's26' }), CASE);
 // трикотажные чехлы Knit Phone
 add('knit-case', () => M.knitFan({}), { az: 10, el: 10, fit: 0.84 });
+// LUXO MagSafe «best of the best»: узоры «пиксели», «звёзды», «ёлочка», серебристая рамка камеры
+add('luxo-case', () => M.patternFan({ sets: [['pixels', 0x1b1b1d, 0xe6e6e6], ['stars', 0x9b1d22, 0xffc2b5], ['chevron', 0x6c6e73, 0xc4c6ca], ['pixels', 0x1d2b52, 0x8fb0ff]] }), { az: 10, el: 10, fit: 0.84 });
+add('luxo-lifeplus', () => M.patternCase({ kind: 'carbon', base: 0x8fb4d6, accent: 0x5b80a6, layout: 'ip' }), CASE);
+// Galaxy Ultra: чёрный, серый, голубой
+add('samsung-slim-magnet', () => M.ultraFan({ colors: [0x1c1c1e, 0x8d9096, 0x9db8d6] }), { az: 10, el: 10, fit: 0.84 });
+// чехлы с подставкой и шнурком через плечо
+add('beats-kickstand', () => M.strapFan({ colors: [0x4b3150, 0xa9c3e8, 0xeeece6, 0xf2b5cc] }), { az: 10, el: 14, fit: 0.84 });
+// прозрачные с MagSafe и цветной рамкой: чёрная, голубая, бордовая
+add('kareyar-clear', () => M.bumperFan({ bumpers: [0x1c1c1e, 0x8fb6e0, 0x6b2236] }), { az: 10, el: 10, fit: 0.84 });
+// iPhone Air: белый и чёрный
+add('xlevel-wings', () => M.plainFan({ colors: [0xf1f1ef, 0x1d1d1f], layout: 'air', phone: 0xd5d7da }), { az: 14, el: 10, fit: 0.82 });
+add('piblue-leather', () => M.leatherCase({ color: 0x0e0e0f }), { az: 24, el: 14, fit: 0.8 });
+// стёкла для Xiaomi и Redmi: камера-«точка» в экране, чёрная рамка
+add('redmi-glass', () => M.screenGlass({ border: true, punch: true, phone: 0x3a3d44 }), { az: 22, el: 34, fit: 0.8 });
+add('redmi-privacy', () => M.screenGlass({ privacy: true, border: true, punch: true, phone: 0x2f4a3f }), { az: 22, el: 34, fit: 0.8 });
+add('redmi-privacy-esd', () => M.screenGlass({ privacy: true, border: true, punch: true, phone: 0x2c3858 }), { az: 22, el: 34, fit: 0.8 });
 
 // ---------- Фото и видео ----------
 const MIC = { az: 22, el: 28, fit: 0.8 };
@@ -145,6 +188,21 @@ add('hoco-gm51-white', () => M.mouse({ color: 0xf2f2f0, dots: 0x2f6fd8, wheel: 0
 add('hoco-gm601', () => M.mouse({ color: 0x141414, rgb: true }), MOUSE);
 add('hoco-gm651', () => M.mouse({ color: 0x1a1a1c, rgb: true, wired: false, wheel: 0x6b6d72 }), MOUSE);
 add('yesido-kb45', () => M.mouse({ color: 0xf1f1ef, wired: false, wheel: 0xd9d9d9, side: 0xd5d5d3 }), MOUSE);
+add('mouse-600m', () => M.mouse({ color: 0x18181a, rgb: true, wheel: 0x3a3a3c }), MOUSE);
+add('xtrike-gw322', () => M.mouse({ color: 0x141416, rgb: true, wired: false, wheel: 0x2a2a2c }), MOUSE);
+add('marvo-m809w', () => M.mouse({ color: 0x2b2c30, wired: false, wheel: 0x55575c, side: 0x1a1a1c }), MOUSE);
+add('aietoo-e0', () => M.mouse({ color: 0xf2f2f0, wired: false, wheel: 0xe3c74a }), MOUSE);
+add('aietoo-e9se', () => M.mouse({ color: 0x3a3b3f, wired: false, wheel: 0x1c1c1e }), MOUSE);
+add('acer-m119', () => M.mouse({ color: 0x1c1c1e, wheel: 0x2a2a2a }), MOUSE);
+add('acer-omw910', () => M.mouse({ color: 0xf1f1ef, wheel: 0xcfcfcf, side: 0xd9d9d7 }), MOUSE);
+
+// ---------- Клавиатуры ----------
+const KB = { az: 16, el: 42, fit: 0.9 };
+add('acer-oak920', () => M.keyboard({ kind: 'full', body: 0x18181a, alpha: 0x252527, slim: true }), KB);
+add('acer-combo', () => M.kbCombo({ kb: { kind: 'full', body: 0x18181a, alpha: 0x252527, slim: true }, ms: { color: 0x1c1c1e } }), KB);
+add('freewolf-87', () => M.keyboard({ kind: 'tkl', body: 0x3b3d42, alpha: 0xe9e6df, mod: 0x6b6e75, accent: 0xe0612a }), KB);
+add('freewolf-m75', () => M.keyboard({ kind: '75', body: 0xe8e6e1, alpha: 0xf4f2ed, mod: 0xb9bcc2, accent: 0x2a2b2e, screen: true }), KB);
+add('mofii-x190', () => M.kbCombo({ kb: { kind: '75', body: 0xefede8, alpha: 0xf8f7f3, mod: 0xe3e0d9, accent: 0xd5d1c8, round: true }, ms: { color: 0xf1f0ec, wired: false, wheel: 0xd5d1c8 } }), KB);
 
 // ---------- Планшеты ----------
 const TAB = { az: 22, el: 8, fit: 0.8 };

@@ -2,7 +2,7 @@
 // Каждая функция возвращает THREE.Group; студия сама ставит модель на пол и подбирает камеру.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const PI = Math.PI;
 const v2 = (x, y) => new THREE.Vector2(x, y);
@@ -279,6 +279,15 @@ function ellipseLoop(ry, rz, cz = 0, cy = 0, n = 64) { const out = []; for (let 
 function connector(type, bodyMat) {
   const metal = MAT.metal(0xd8d8d8, { roughness: 0.22 });
   const g = grp();
+  if (type === 'hdmi') {
+    // широкий корпус, металлическая трапеция с позолоченными контактами
+    g.add(mesh(slab(2.1, 1.05, 2.7, 0.32), bodyMat, 0, 0, -0.45));
+    g.add(mesh(slab(1.5, 0.52, 1.2, 0.1, 0.03), MAT.metal(0xd6aa48, { roughness: 0.25 }), 0, 0, 1.45));
+    g.add(mesh(new THREE.BoxGeometry(1.2, 0.26, 1.1), MAT.matte(0x111111), 0, 0, 1.52));
+    g.add(mesh(new THREE.BoxGeometry(0.95, 0.05, 0.9), MAT.metal(0xd6aa48, { roughness: 0.3 }), 0, 0.02, 1.56));
+    g.add(mesh(new THREE.CylinderGeometry(0.34, 0.48, 1.1, 24), bodyMat, 0, 0, -2.3, PI / 2));
+    return g;
+  }
   if (type === 'usbA') {
     g.add(mesh(slab(1.6, 0.8, 2.1, 0.22), bodyMat, 0, 0, -0.3));
     g.add(mesh(new THREE.BoxGeometry(1.22, 0.46, 1.3), metal, 0, 0, 1.35));
@@ -302,9 +311,9 @@ function connector(type, bodyMat) {
   return g;
 }
 // провод, свёрнутый кольцами, с разъёмами на концах
-export function coiledCable({ color = 0xf2f2f0, a = 'usbC', b = 'usbC', loops = 3, R = 3.4, r = 0.17, cx = 0, cz = 0, braided = false } = {}) {
+export function coiledCable({ color = 0xf2f2f0, a = 'usbC', b = 'usbC', loops = 3, R = 3.4, r = 0.17, cx = 0, cz = 0, braided = false, plug } = {}) {
   const mat = braided ? MAT.fabric(color, [60, 2]) : MAT.soft(color, { roughness: 0.55 });
-  const body = MAT.plastic(color);
+  const body = MAT.plastic(plug ?? color);
   // оба конца выходят вперёд, разъёмы лежат перед мотком — кадр получается почти квадратным
   const pts = [v3(cx - 1.9, r, cz + R + 2.4), v3(cx - 0.9, r, cz + R + 0.9)];
   const N = loops * 36;
@@ -658,6 +667,7 @@ const PHONE = { w: 7.2, h: 15.0, d: 0.83, r: 1.2 };
 // вырез под камеры в чехле: 'ip' — квадратный блок (iPhone 11–16), 'ip17' — плато во всю ширину (iPhone 17 Pro / 18 Pro)
 function camHole(layout, W, H) {
   if (layout === 'ip17') return { w: W - 0.56, h: 4.5, r: 1.0, x: 0, y: H / 2 - 0.28 - 2.25 };
+  if (layout === 'air') return { w: W - 0.56, h: 3.0, r: 1.0, x: 0, y: H / 2 - 0.28 - 1.5 };   // iPhone Air: узкое плато сверху
   const w = 3.45, h = 3.6;
   return { w, h, r: 0.85, x: -W / 2 + 0.3 + w / 2, y: H / 2 - 0.3 - h / 2 };
 }
@@ -698,6 +708,15 @@ function phoneBody(color = 0x3b3b3f, layout = 'ip') {
     g.add(mesh(new THREE.CircleGeometry(0.07, 12), MAT.gloss(0x0c0c0e), 1.0, IP17.y + 1.55, top + 0.005));
     return g;
   }
+  if (layout === 'air') {
+    // iPhone Air: плато во всю ширину сверху, один объектив слева, вспышка правее
+    const y = PHONE.h / 2 - 0.12 - 1.4, top = PHONE.d / 2 + IP17.pd;
+    g.add(mesh(slab(IP17.pw, 2.8, IP17.pd * 2, 1.0, 0.1), MAT.satin(shade(color, 1.04), { roughness: 0.3 }), 0, y, PHONE.d / 2));
+    camLens(g, color, -1.85, y, top + 0.12, 0.85);
+    g.add(mesh(new THREE.CircleGeometry(0.28, 24), MAT.matte(0xfff3d6), 0.2, y, top + 0.005));
+    g.add(mesh(new THREE.CircleGeometry(0.07, 12), MAT.gloss(0x0c0c0e), 1.0, y, top + 0.005));
+    return g;
+  }
   const { x: camX, y: camY } = camBlockIP();
   g.add(mesh(slab(3.15, 3.3, 0.2, 0.8, 0.06), MAT.gloss(shade(color, 0.9)), camX, camY, PHONE.d / 2 + 0.06));
   LENS_IP.forEach(([x, y]) => camLens(g, color, camX + x, camY + y, PHONE.d / 2 + 0.3, 0.68));
@@ -724,13 +743,15 @@ function fan(items, make, { phone = 0x3b3b3f, layout = 'ip' } = {}) {
 export function caseFan({ colors = [0xf2c3c8, 0xbba9dd, 0x2f3a4f], layout = 'ip', phone } = {}) {
   return fan(colors, (c) => phoneCase({ color: c, silicone: true, layout }), { layout, phone });
 }
-export function screenGlass({ privacy = false, border = false, phone = 0x3a3a3e } = {}) {
+// punch — телефон с камерой-«точкой» в экране (Xiaomi, Redmi) вместо «пилюли» iPhone
+export function screenGlass({ privacy = false, border = false, phone = 0x3a3a3e, punch = false } = {}) {
   const g = grp();
   const ph = grp();
   ph.add(mesh(slab(PHONE.w, PHONE.h, PHONE.d, PHONE.r, 0.3), MAT.satin(phone, { roughness: 0.35 })));
   ph.add(mesh(slab(PHONE.w - 0.3, PHONE.h - 0.3, 0.05, PHONE.r - 0.15, 0.02), MAT.gloss(0x050505), 0, 0, PHONE.d / 2));
   ph.add(mesh(new THREE.PlaneGeometry(PHONE.w - 0.6, PHONE.h - 0.6), MAT.screen(phoneScreen(), { emissiveIntensity: 0.6 }), 0, 0, PHONE.d / 2 + 0.03));
-  ph.add(mesh(slab(1.6, 0.48, 0.02, 0.24, 0.005), MAT.gloss(0x000000), 0, PHONE.h / 2 - 0.85, PHONE.d / 2 + 0.05));
+  if (punch) ph.add(mesh(new THREE.CircleGeometry(0.22, 24), MAT.gloss(0x000000), 0, PHONE.h / 2 - 0.75, PHONE.d / 2 + 0.05));
+  else ph.add(mesh(slab(1.6, 0.48, 0.02, 0.24, 0.005), MAT.gloss(0x000000), 0, PHONE.h / 2 - 0.85, PHONE.d / 2 + 0.05));
   g.add(put(ph, 0, PHONE.d / 2, 0, -PI / 2, 0, 0));
   const gl = privacy
     ? MAT.glass({ color: 0x9a9a9a, transmission: 0.75, roughness: 0.05, thickness: 0.4, attenuationColor: new THREE.Color(0x222222), attenuationDistance: 0.6 })
@@ -1023,6 +1044,236 @@ export function tabletBack({ color = 0xd9a3a3 } = {}) {
   g.add(put(t, 0, 12.7, 0, -0.16, 0, 0));
   g.add(mesh(slab(5, 11, 0.5, 1), MAT.matte(0x222222), 0, 5.4, -4.1, -0.5));
   return g;
+}
+
+// ================= ЧЕХЛЫ С УЗОРОМ, ДЛЯ GALAXY ULTRA, С РЕМЕШКОМ, С ЦВЕТНОЙ РАМКОЙ =================
+// узор чехла: pixels — «пиксели», stars — «звёзды», chevron — «ёлочка»/«вязка», waves — «волны», carbon — карбон
+function patternMap(key, kind, base, accent, W, H) {
+  const t = canvasTex('pat-' + key, 320, 640, (g, w, h) => {
+    const cb = new THREE.Color(base), ca = new THREE.Color(accent);
+    const hex = (c) => '#' + c.getHexString();
+    g.fillStyle = hex(cb); g.fillRect(0, 0, w, h);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    if (kind === 'pixels') {
+      for (let y = 4; y < h; y += 12) for (let x = 4; x < w; x += 12) {
+        if (rnd() < 0.45) continue;
+        g.fillStyle = hex(cb.clone().lerp(ca, 0.35 + rnd() * 0.65)); g.fillRect(x, y, 7, 7);
+      }
+    } else if (kind === 'stars') {
+      for (let i = 0; i < 900; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 0.8 + rnd() * 2.2;
+        g.fillStyle = hex(cb.clone().lerp(ca, 0.4 + rnd() * 0.6));
+        g.beginPath(); g.arc(x, y, r, 0, 2 * PI); g.fill();
+      }
+    } else if (kind === 'chevron') {
+      g.lineWidth = 5;
+      for (let i = 0, y = -20; y < h + 20; i++, y += 14) {
+        g.strokeStyle = hex(cb.clone().lerp(ca, i % 2 ? 0.45 : 1));
+        g.beginPath();
+        for (let x = 0, j = 0; x <= w + 20; x += 20, j++) g.lineTo(x, y + (j % 2 ? 9 : 0));
+        g.stroke();
+      }
+    } else if (kind === 'waves') {
+      for (let y = -40; y < h + 40; y += 26) {
+        g.fillStyle = hex(cb.clone().lerp(ca, 0.25 + rnd() * 0.75));
+        g.beginPath(); g.moveTo(0, y);
+        for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x / 38 + y / 50) * 12);
+        for (let x = w; x >= 0; x -= 8) g.lineTo(x, y + 10 + Math.sin(x / 38 + y / 50) * 12);
+        g.closePath(); g.fill();
+      }
+    } else if (kind === 'carbon') {
+      const s = 10;
+      for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) {
+        const on = ((x / s + y / s) % 4) < 2;
+        const c1 = cb.clone().lerp(ca, on ? 0.9 : 0.1), c2 = c1.clone().multiplyScalar(0.8);
+        const grd = g.createLinearGradient(x, y, x + s, y + s);
+        grd.addColorStop(0, hex(c1)); grd.addColorStop(1, hex(c2));
+        g.fillStyle = grd; g.fillRect(x, y, s, s);
+      }
+    }
+  });
+  t.repeat.set(1 / W, 1 / H); t.offset.set(0.5, 0.5);
+  return t;
+}
+function patternShell({ kind, base, accent, key, layout = 'ip17', cam = 0xd9dbde }) {
+  const W = PHONE.w + 0.36, H = PHONE.h + 0.36, R = PHONE.r + 0.18;
+  const h = camHole(layout, W, H);
+  const mat = new THREE.MeshPhysicalMaterial({ map: patternMap(key, kind, base, accent, W, H), roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 });
+  const g = grp();
+  g.add(mesh(slab(W, H, 0.17, R, 0.05, { holes: [h], keepUV: true }), mat, 0, 0, 0.6));
+  g.add(mesh(frame(W, H, R, 0.17, 1.2), MAT.matte(shade(base, 0.7), { roughness: 0.55 }), 0, 0, 0.05));
+  g.add(mesh(frame(h.w + 0.3, h.h + 0.3, h.r + 0.15, 0.2, 0.26), MAT.satin(cam, { roughness: 0.25 }), h.x, h.y, 0.8));
+  return g;
+}
+// sets: [[узор, основной цвет, цвет узора], ...]
+export function patternFan({ sets, layout = 'ip17', phone = 0x3b3b3f } = {}) {
+  return fan(sets, ([kind, base, accent], i) => patternShell({ kind, base, accent, key: `pf${i}-${kind}-${base}`, layout }), { layout, phone });
+}
+export function patternCase({ kind = 'carbon', base = 0x7fa6c9, accent = 0x4d6f93, layout = 'ip17', phone = 0x3b3b3f } = {}) {
+  const c = patternShell({ kind, base, accent, key: `ps-${kind}-${base}`, layout });
+  c.add(put(phoneBody(phone, layout), 0, 0, 0.1));
+  return grp(put(c, 0, PHONE.h / 2 + 0.6, 0, -0.16, 0, 0));
+}
+// точки шнурка/ремешка, лежащего на полу перед чехлом (чехол стоит с наклоном 0.16 рад, см. fan и caseSingle)
+function floorPts(H, pts, r) {
+  const cs = Math.cos(0.16), sn = Math.sin(0.16), yb = -H / 2 * cs;
+  return pts.map(([x, z]) => v3(x, (yb + r + 0.02 - z * sn) / cs, z));
+}
+// чехлы с MagSafe и шнурком через плечо: шнурок — только у переднего чехла
+export function strapFan({ colors, strap = 0xd8ef4a, layout = 'ip17', phone = 0x3b3b3f } = {}) {
+  const W = PHONE.w + 0.36, H = PHONE.h + 0.36;
+  return fan(colors, (c, i) => {
+    const k = phoneCase({ color: c, layout });
+    if (i === colors.length - 1) {
+      const pts = floorPts(H, [[-W / 2 + 0.8, 0.5], [-W / 2 + 0.1, 2.3], [-1.8, 5.0], [1.6, 5.6], [W / 2 + 0.2, 3.0], [W / 2 - 0.8, 0.5]], 0.2);
+      k.add(mesh(tube(pts, 0.2, { segments: 120 }), MAT.fabric(strap, [40, 1])));
+    }
+    return k;
+  }, { layout, phone });
+}
+// обычные пластиковые чехлы веером (не силикон)
+export function plainFan({ colors, layout = 'ip17', phone } = {}) {
+  return fan(colors, (c) => phoneCase({ color: c, layout }), { layout, phone });
+}
+// кожаный чехол с ремешком на запястье и металлической рамкой камеры
+export function leatherCase({ color = 0x1a1a1c, layout = 'ip17', phone = 0x3b3b3f, cam = 0xcfd1d4 } = {}) {
+  const W = PHONE.w + 0.36, H = PHONE.h + 0.36, R = PHONE.r + 0.18;
+  const h = camHole(layout, W, H);
+  const grain = canvasTex('grain', 256, 256, (g, w, hh) => {
+    g.fillStyle = '#808080'; g.fillRect(0, 0, w, hh);
+    for (let i = 0; i < 2600; i++) { const b = 90 + Math.random() * 90 | 0; g.fillStyle = `rgb(${b},${b},${b})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * hh, 1 + Math.random() * 2, 0, 2 * PI); g.fill(); }
+  }, { srgb: false, repeat: [3, 6] });
+  const lea = new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, sheen: 0.12, sheenRoughness: 0.6, sheenColor: 0xffffff, bumpMap: grain, bumpScale: 0.5 });
+  const c = grp();
+  c.add(mesh(slab(W, H, 0.19, R, 0.06, { holes: [h] }), lea, 0, 0, 0.6));
+  c.add(mesh(frame(W, H, R, 0.18, 1.2), lea, 0, 0, 0.05));
+  c.add(mesh(frame(h.w + 0.3, h.h + 0.3, h.r + 0.15, 0.2, 0.26), MAT.satin(cam, { roughness: 0.22 }), h.x, h.y, 0.82));
+  const pts = floorPts(H, [[W / 2 - 0.9, 0.5], [W / 2 + 0.7, 2.4], [W / 2 + 0.2, 6.2], [W / 2 - 2.6, 5.4], [W / 2 - 2.2, 2.2], [W / 2 - 1.5, 0.5]], 0.24);
+  c.add(mesh(tube(pts, 0.24, { segments: 120 }), lea));
+  c.add(put(phoneBody(phone, layout), 0, 0, 0.1));
+  return grp(put(c, 0, PHONE.h / 2 + 0.6, 0, -0.16, 0, 0));
+}
+// чехлы для Galaxy Ultra: отдельные вырезы под объективы, магнитное кольцо
+function ultraShell(color) {
+  const P = S26, W = P.w + 0.36, H = P.h + 0.36, R = P.r + 0.18;
+  const mat = MAT.plastic(color, { roughness: 0.6, clearcoat: 0.1 });
+  const back = 0.1 + P.d / 2 + 0.085;
+  const holes = LENS_S26.map(([x, y, r]) => ({ w: 2 * r + 0.24, h: 2 * r + 0.24, r: r + 0.12, x, y }));
+  const g = grp(mesh(slab(W, H, 0.17, R, 0.06, { holes }), mat, 0, 0, back));
+  holes.forEach((hh) => g.add(mesh(new THREE.TorusGeometry(hh.w / 2 + 0.04, 0.06, 10, 64), mat, hh.x, hh.y, back + 0.09)));
+  g.add(mesh(frame(W, H, R, 0.16, 1.2), mat, 0, 0, 0.05));
+  g.add(mesh(new THREE.TorusGeometry(1.9, 0.035, 8, 96), MAT.plastic(shade(color, 0.85), { roughness: 0.5 }), 0, -0.8, back + 0.09));
+  return g;
+}
+export function ultraFan({ colors, phone = 0x2a2b2e } = {}) {
+  const g = grp();
+  colors.forEach((c, i) => {
+    const k = i - (colors.length - 1) / 2;
+    const s = ultraShell(c);
+    s.add(put(phoneS26(phone), 0, 0, 0.1));
+    g.add(put(s, k * 5.3, S26.h / 2 + 0.6, i * 1.5, -0.16, 0.22, 0));
+  });
+  return g;
+}
+// прозрачный чехол с MagSafe и цветной рамкой (бампером)
+function bumperShell({ layout = 'ip17', bumper = null }) {
+  const W = PHONE.w + 0.36, H = PHONE.h + 0.36, R = PHONE.r + 0.18;
+  const mat = MAT.glass({ color: 0xf4f6f8, roughness: 0.07, transmission: 0.95, thickness: 0.25, iridescence: 0.3, iridescenceIOR: 1.35 });
+  const bm = bumper == null ? mat : MAT.plastic(bumper, { roughness: 0.45 });
+  const back = 0.1 + PHONE.d / 2 + 0.085;
+  const h = camHole(layout, W, H);
+  const c = grp();
+  c.add(mesh(slab(W, H, 0.17, R, 0.06, { holes: [h] }), mat, 0, 0, back));
+  c.add(mesh(frame(h.w + 0.3, h.h + 0.3, h.r + 0.15, 0.16, 0.22), bm, h.x, h.y, back + 0.18));
+  c.add(mesh(frame(W, H, R, 0.2, 1.2), bm, 0, 0, 0.05));
+  const ms = MAT.matte(0xf3f3f1, { roughness: 0.5 }), my = layout === 'ip17' ? -1.2 : -0.6;
+  c.add(mesh(new THREE.RingGeometry(1.7, 2.05, 96), ms, 0, my, back + 0.087));
+  c.add(mesh(slab(0.34, 1.0, 0.01, 0.17, 0.004), ms, 0, my - 2.7, back + 0.088));
+  return c;
+}
+export function bumperFan({ bumpers, layout = 'ip17', phone = 0xd5d7da } = {}) {
+  return fan(bumpers, (b) => bumperShell({ layout, bumper: b }), { layout, phone });
+}
+
+// ================= КЛАВИАТУРЫ =================
+// раскладки в «юнитах» (1 юнит = обычная клавиша): [ширина, тип]; a — буквы, m — служебные, x — акцентные, g — промежуток
+const kbRow = (n, w = 1, t = 'a') => Array.from({ length: n }, () => [w, t]);
+function kbKeys(kind) {
+  const keys = [];
+  const addRow = (r, x0, row) => { let x = x0; row.forEach(([w, t]) => { if (t !== 'g') keys.push({ x, r, w, h: 1, t }); x += w; }); };
+  if (kind === '75') {   // компактная 75%: стрелки и правый столбец прижаты к основному блоку, справа от F-ряда — экран
+    addRow(0, 0, [[1, 'x'], [0.25, 'g'], ...kbRow(4, 1, 'm'), [0.25, 'g'], ...kbRow(4), [0.25, 'g'], ...kbRow(4, 1, 'm')]);
+    addRow(1, 0, [[1, 'm'], ...kbRow(12), [2, 'm'], [1, 'm']]);
+    addRow(2, 0, [[1.5, 'm'], ...kbRow(12), [1.5, 'm'], [1, 'm']]);
+    addRow(3, 0, [[1.75, 'm'], ...kbRow(11), [2.25, 'x'], [1, 'm']]);
+    addRow(4, 0, [[2.25, 'm'], ...kbRow(10), [1.75, 'm'], [1, 'x'], [1, 'm']]);
+    addRow(5, 0, [...kbRow(3, 1.25, 'm'), [6.25, 'a'], ...kbRow(3, 1, 'm'), ...kbRow(3, 1, 'x')]);
+    return { keys, W: 16, screen: { x: 14, w: 2 } };
+  }
+  addRow(0, 0, [[1, 'x'], [1, 'g'], ...kbRow(4, 1, 'm'), [0.5, 'g'], ...kbRow(4), [0.5, 'g'], ...kbRow(4, 1, 'm')]);
+  addRow(1, 0, [[1, 'm'], ...kbRow(12), [2, 'm']]);
+  addRow(2, 0, [[1.5, 'm'], ...kbRow(12), [1.5, 'm']]);
+  addRow(3, 0, [[1.75, 'm'], ...kbRow(11), [2.25, 'x']]);
+  addRow(4, 0, [[2.25, 'm'], ...kbRow(10), [2.75, 'm']]);
+  addRow(5, 0, [...kbRow(3, 1.25, 'm'), [6.25, 'a'], ...kbRow(4, 1.25, 'm')]);
+  [0, 1, 2].forEach((r) => addRow(r, 15.25, kbRow(3, 1, 'm')));
+  addRow(4, 16.25, [[1, 'm']]);
+  addRow(5, 15.25, kbRow(3, 1, 'm'));
+  if (kind === 'tkl') return { keys, W: 18.25 };
+  addRow(1, 18.5, kbRow(4, 1, 'm'));
+  addRow(2, 18.5, kbRow(3)); keys.push({ x: 21.5, r: 2, w: 1, h: 2, t: 'm' });
+  addRow(3, 18.5, kbRow(3));
+  addRow(4, 18.5, kbRow(3)); keys.push({ x: 21.5, r: 4, w: 1, h: 2, t: 'x' });
+  addRow(5, 18.5, [[2, 'a'], [1, 'a']]);
+  return { keys, W: 22.5 };
+}
+// kind: 'full' — полноразмерная, 'tkl' — без цифрового блока (87 клавиш), '75' — компактная (81 клавиша)
+// slim — низкие «островные» клавиши; round — круглые клавиши-«таблетки»; screen — маленький экран справа сверху
+export function keyboard({ kind = 'full', body = 0x1b1b1d, alpha = 0x2a2a2c, mod, accent, slim = false, round = false, screen = false } = {}) {
+  const U = 1.9, gap = slim ? 0.4 : 0.24, kh = slim ? 0.32 : 0.85;
+  const { keys, W, screen: scr } = kbKeys(kind);
+  const D = 6 * U + 0.35;
+  const m = slim ? 0.7 : 1.0;
+  const bw = W * U + 2 * m, bd = D + 2 * m, bh = slim ? 1.1 : 2.0;
+  const g = grp();
+  const plate = slab(bw, bd, bh, slim ? 0.6 : 1.0); plate.rotateX(-PI / 2);
+  g.add(mesh(plate, MAT.plastic(body, { roughness: slim ? 0.55 : 0.5 }), 0, bh / 2, 0));
+  const col = { a: alpha, m: mod ?? alpha, x: accent ?? mod ?? alpha };
+  const groups = {};
+  keys.forEach((k) => {
+    const w = k.w * U - gap, d = k.h * U - gap;
+    const geo = round && k.w === 1 && k.h === 1
+      ? new THREE.CylinderGeometry(w / 2, w / 2 * 1.04, kh, 32)
+      : new RoundedBoxGeometry(w, kh, d, 3, round ? Math.min(w, d) / 2 - 0.02 : (slim ? 0.12 : 0.22));
+    const x = -W * U / 2 + (k.x + k.w / 2) * U;
+    const z = -D / 2 + (k.r + k.h / 2) * U + (k.r > 0 ? 0.35 : 0);
+    geo.translate(x, bh + kh / 2 - (slim ? 0.05 : 0.1), z);
+    (groups[k.t] = groups[k.t] || []).push(geo.index ? geo.toNonIndexed() : geo);
+  });
+  Object.entries(groups).forEach(([t, list]) => {
+    list.forEach((x) => { x.clearGroups(); Object.keys(x.attributes).forEach((a) => { if (!['position', 'normal', 'uv'].includes(a)) x.deleteAttribute(a); }); });
+    g.add(mesh(mergeGeometries(list, false), MAT.plastic(col[t], { roughness: slim ? 0.5 : 0.42, clearcoat: 0.15 })));
+  });
+  if (screen && scr) {
+    const x = -W * U / 2 + (scr.x + scr.w / 2) * U, z = -D / 2 + 0.5 * U;
+    g.add(mesh(new RoundedBoxGeometry(scr.w * U - gap, 0.3, U - gap, 2, 0.12), MAT.gloss(0x0a0a0c), x, bh + 0.15, z));
+    g.add(mesh(new THREE.PlaneGeometry(scr.w * U - 0.9, U - 0.9), MAT.basic({ map: dotDigits('12:35', 'kb1235', '#7fe0ff'), transparent: true }), x, bh + 0.31, z, -PI / 2));
+  }
+  return grp(put(g, 0, 0, 0, 0.07, 0, 0));   // задний край чуть выше — на ножках
+}
+// клавиатура и мышь комплектом
+export function kbCombo({ kb = {}, ms = {} } = {}) {
+  const k = keyboard(kb);
+  const box = new THREE.Box3().setFromObject(k);
+  return grp(k, put(mouse(ms), box.max.x + 4.6, 0, 1.5, 0, PI - 0.25, 0));
+}
+
+// ================= ЗАРЯДКА С КАБЕЛЕМ =================
+export function chargerKit({ color = 0xf4f4f2, ports = ['c'], cube = false, big = false, cable = {} } = {}) {
+  const ch = wallCharger({ color, ports, cube });
+  if (big) ch.scale.setScalar(1.15);
+  return grp(put(ch, -2.8, 0, 0, 0, 0.35, 0),
+    coiledCable({ color: cable.color ?? color, a: cable.a ?? 'usbC', b: cable.b ?? 'usbC', loops: 2, R: 2.7, r: 0.16, cx: 4.6, cz: -1.8, braided: cable.braided }));
 }
 
 // ================= ГЕРОЙ (общий кадр для главной) =================
