@@ -164,14 +164,16 @@
   renderChips();
   renderGrid();
 
-  // ---------- ВИТРИНА ----------
-  // Товары витрины по id из products.js: [id, подпись-метка]. Порядок = порядок на сайте.
-  var SHOWCASE = [
-    ['max-headphones', 'Наушники'], ['greenlion-active12', 'Часы'], ['knit-case', 'Чехлы'],
-    ['awei-t230', 'Наушники'], ['hoco-dy12', 'Часы'], ['kzdoo-airskin', 'Чехлы'],
-    ['momax-clip', 'Наушники'], ['gs-wear', 'Часы'], ['greenlion-delgado', 'Чехлы']
+  // ---------- ЦИФРОВАЯ ВИТРИНА (3D-стеллаж) ----------
+  // Товары на полках по id из products.js: [id, короткая подпись под товаром].
+  // 3 полки по 3 товара, сверху вниз: наушники, часы, чехлы.
+  var SHELF = [
+    ['max-headphones', 'Наушники'], ['awei-t230', 'Awei T230'], ['momax-clip', 'Momax Clip'],
+    ['greenlion-active12', 'Active 12'], ['hoco-dy12', 'hoco DY12'], ['gs-wear', 'GS Wear'],
+    ['knit-case', 'Knit Phone'], ['kzdoo-airskin', 'Air Skin'], ['greenlion-delgado', 'Delgado']
   ];
-  // цена витрины: самая низкая из вариантов, «от», если у вариантов цены разные
+  var SHELF_Y = [200, 400, 600];   // линии полок на стеллаже (высота 600 + цоколь)
+  // цена на витрине: самая низкая из вариантов, «от», если у вариантов цены разные
   function showPrice(p) {
     var ps = p.v.map(function (v) { return priceOf(p, v); }).filter(function (x) { return x != null; });
     if (!ps.length) return 'По запросу';
@@ -184,48 +186,110 @@
     var f = m10 === 1 && m100 !== 11 ? 0 : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 1 : 2;
     return n + ' ' + (p.cat === 'Чехлы и стёкла' ? ['модель телефона', 'модели телефонов', 'моделей телефонов'] : ['вариант', 'варианта', 'вариантов'])[f];
   }
-  // витрина есть только на главной (на preview/ её нет)
-  if ($('showTrack')) {
-    var showItems = SHOWCASE.filter(function (s) { return BY_ID[s[0]]; });
-    $('showTrack').innerHTML = showItems.map(function (s) {
-      var p = BY_ID[s[0]], v = p.v[0], one = p.v.length === 1;
-      return '<article class="show-card">' +
-        '<span class="show-tag">' + esc(s[1]) + '</span>' +
-        '<div class="show-img"><img src="' + esc(imgOf(v)) + '" alt="' + esc(label(p, v)) + '" width="900" height="900" loading="lazy" decoding="async"></div>' +
-        (p.brand ? '<p class="show-brand">' + esc(p.brand) + '</p>' : '') +
-        '<h3 class="show-name">' + esc(p.name) + '</h3>' +
-        '<p class="show-sub">' + (one ? esc(p.note || '\u00a0') : variantsWord(p)) + '</p>' +
-        '<div class="show-foot"><span class="show-price">' + showPrice(p) + '</span>' +
-        '<button type="button" class="show-btn" data-pid="' + esc(p.id) + '">' + (one ? 'В корзину' : 'Выбрать') + '</button></div>' +
-        '</article>';
-    }).join('');
-    if (!showItems.length) $('showcase').hidden = true;
+  // текст паспорта: описание товара и какие есть варианты
+  function describe(p) {
+    var t = p.note ? [p.note.replace(/\.$/, '')] : [];
+    if (p.v.length > 1) {
+      var names = p.v.slice(0, 4).map(function (v) { return v.name; });
+      t.push('Есть: ' + names.join(', ') + (p.v.length > 4 ? ' и ещё ' + (p.v.length - 4) : ''));
+    }
+    return t.length ? t.join('. ') + '.' : 'Подробности — в каталоге.';
+  }
+  // открыть товар в каталоге: нужная категория, карточка подсвечивается, фокус на выборе варианта
+  function openInCatalog(p) {
+    $('search').value = ''; state.q = ''; state.cat = p.cat;
+    renderChips(); renderGrid();
+    var card = $('grid').querySelector('.card[data-pid="' + CSS.escape(p.id) + '"]');
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+    var first = card.querySelector('.vchip, .vselect');
+    if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 400);
+  }
 
-    $('showTrack').addEventListener('click', function (e) {
-      var b = e.target.closest('.show-btn');
-      var p = b && BY_ID[b.dataset.pid];
-      if (!p) return;
-      if (p.v.length === 1) {
-        setQty(p.v[0].code, (cart[p.v[0].code] || 0) + 1);
-        toast(label(p, p.v[0]) + ' — в корзине');
-        return;
-      }
-      // несколько вариантов — открываем товар в каталоге, чтобы выбрать цвет или модель
-      $('search').value = ''; state.q = ''; state.cat = p.cat;
-      renderChips(); renderGrid();
-      var card = $('grid').querySelector('.card[data-pid="' + CSS.escape(p.id) + '"]');
-      if (!card) return;
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
-      var first = card.querySelector('.vchip, .vselect');
-      if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 400);
+  // витрина есть только на главной (на preview/ её нет)
+  var stand = $('stand');
+  if (stand) {
+    var shelf = SHELF.filter(function (s) { return BY_ID[s[0]]; }).slice(0, 9);
+    var shelvesHtml = SHELF_Y.slice(0, 2).map(function (y) {
+      return '<div class="st-plate" style="top:' + y + 'px"></div><div class="st-light" style="top:' + y + 'px"></div>';
+    }).join('');
+    var itemsHtml = shelf.map(function (s, i) {
+      var p = BY_ID[s[0]], v = p.v[0];
+      var x = 70 + (i % 3) * 300, top = SHELF_Y[Math.floor(i / 3)] - 160;
+      return '<button type="button" class="shelf-item" data-i="' + i + '" aria-pressed="false" aria-label="' + esc((p.brand ? p.brand + ' ' : '') + p.name) + '" style="left:' + x + 'px;top:' + top + 'px">' +
+        '<span class="si-beam" aria-hidden="true"></span>' +
+        '<span class="si-disc" aria-hidden="true"></span>' +
+        '<img class="si-img" src="' + esc(imgOf(v)) + '" alt="" width="160" height="160" loading="lazy" decoding="async">' +
+        '</button>';
+    }).join('');
+    // подписи — отдельным слоем на переднем крае полок: содержимое кнопки браузер рисует в одной
+    // плоскости с ней, и поднятый товар с нижней полки закрывал бы подпись над ним
+    var tagsHtml = shelf.map(function (s, i) {
+      var p = BY_ID[s[0]], x = 70 + (i % 3) * 300 - 60, top = SHELF_Y[Math.floor(i / 3)] + 14;
+      return '<span class="si-tag mono" data-i="' + i + '" aria-hidden="true" style="left:' + x + 'px;top:' + top + 'px"><span>' + esc(p.v[0].code) + ' · ' + esc(s[1]) + '</span></span>';
+    }).join('');
+    stand.querySelector('.st-top').insertAdjacentHTML('afterend', shelvesHtml + itemsHtml + tagsHtml);
+    $('standCount').textContent = shelf.length;
+    var items = stand.querySelectorAll('.shelf-item'), tags = stand.querySelectorAll('.si-tag');
+    var current = null;
+
+    var select = function (i) {
+      items.forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.i === i); });
+      tags.forEach(function (t) { t.classList.toggle('on', +t.dataset.i === i); });
+      var p = current = BY_ID[shelf[i][0]], one = p.v.length === 1;
+      $('selCode').textContent = p.v[0].code;
+      $('selName').textContent = p.name;
+      $('selText').textContent = describe(p);
+      $('selCat').textContent = p.cat;
+      $('selShelf').textContent = Math.floor(i / 3) + 1;
+      $('selBrand').textContent = p.brand || '—';
+      $('selVars').textContent = variantsWord(p);
+      $('selPrice').textContent = showPrice(p);
+      $('selAdd').textContent = one ? 'В корзину' : 'Выбрать вариант';
+    };
+    var passport = document.querySelector('.passport');
+    stand.addEventListener('click', function (e) {
+      var b = e.target.closest('.shelf-item');
+      if (!b) return;
+      select(+b.dataset.i);
+      // паспорт под стеллажом (телефон, планшет) — подкручиваем страницу, чтобы его было видно
+      var r = passport.getBoundingClientRect();
+      if (r.top > innerHeight - 160) passport.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
-    document.querySelectorAll('.show-arrow').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var t = $('showTrack'), c = t.querySelector('.show-card');
-        t.scrollBy({ left: +b.dataset.dir * (c ? c.offsetWidth + 16 : 300) * 2, behavior: 'smooth' });
-      });
+    // один вариант — сразу в корзину; несколько — открываем товар в каталоге, чтобы выбрать цвет или модель
+    $('selAdd').addEventListener('click', function () {
+      if (!current) return;
+      if (current.v.length > 1) { openInCatalog(current); return; }
+      var v = current.v[0];
+      setQty(v.code, (cart[v.code] || 0) + 1);
+      toast(label(current, v) + ' — в корзине');
     });
+    $('selFind').addEventListener('click', function () { if (current) openInCatalog(current); });
+    if (shelf.length) select(Math.min(1, shelf.length - 1)); else $('showcase').hidden = true;
+
+    // стеллаж поворачивается за курсором (на телефоне — за пальцем при движении вбок)
+    var stage = $('stage'), wrap = stage.firstElementChild;
+    var tilt = function (rx, ry) { stand.style.transform = 'translateZ(-120px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)'; };
+    var rest = function () { tilt(-4, -12); };
+    stage.addEventListener('pointermove', function (e) {
+      var r = stage.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      tilt(-y * 14, x * 30);
+    });
+    stage.addEventListener('pointerleave', rest);
+    stage.addEventListener('pointercancel', rest);
+    // на узких экранах стеллаж уменьшается целиком; подсказка — под мышь или палец и где паспорт
+    var lead = document.querySelector('.vit-lead'), touch = window.matchMedia && matchMedia('(hover: none)').matches;
+    var fit = function () {
+      var s = Math.min(1, stage.clientWidth / 920);
+      wrap.style.transform = 'scale(' + s.toFixed(3) + ')';
+      stage.style.height = Math.round(710 * s) + 'px';
+      var below = passport.offsetTop >= stage.offsetTop + stage.offsetHeight - 1;
+      lead.textContent = (touch ? 'Веди пальцем вбок' : 'Веди курсором') + ' — стеллаж поворачивается. Нажми на вещь: она поднимется с полки, а ' + (below ? 'ниже' : 'справа') + ' откроется её паспорт.';
+    };
+    fit();
+    window.addEventListener('resize', fit);
   }
 
   // ---------- КОРЗИНА ----------
