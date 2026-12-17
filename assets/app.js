@@ -184,46 +184,49 @@
     var f = m10 === 1 && m100 !== 11 ? 0 : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 1 : 2;
     return n + ' ' + (p.cat === 'Чехлы и стёкла' ? ['модель телефона', 'модели телефонов', 'моделей телефонов'] : ['вариант', 'варианта', 'вариантов'])[f];
   }
-  var showItems = SHOWCASE.filter(function (s) { return BY_ID[s[0]]; });
-  $('showTrack').innerHTML = showItems.map(function (s) {
-    var p = BY_ID[s[0]], v = p.v[0], one = p.v.length === 1;
-    return '<article class="show-card">' +
-      '<span class="show-tag">' + esc(s[1]) + '</span>' +
-      '<div class="show-img"><img src="' + esc(imgOf(v)) + '" alt="' + esc(label(p, v)) + '" width="900" height="900" loading="lazy" decoding="async"></div>' +
-      (p.brand ? '<p class="show-brand">' + esc(p.brand) + '</p>' : '') +
-      '<h3 class="show-name">' + esc(p.name) + '</h3>' +
-      '<p class="show-sub">' + (one ? esc(p.note || '\u00a0') : variantsWord(p)) + '</p>' +
-      '<div class="show-foot"><span class="show-price">' + showPrice(p) + '</span>' +
-      '<button type="button" class="show-btn" data-pid="' + esc(p.id) + '">' + (one ? 'В корзину' : 'Выбрать') + '</button></div>' +
-      '</article>';
-  }).join('');
-  if (!showItems.length) $('showcase').hidden = true;
+  // витрина есть только на главной (на preview/ её нет)
+  if ($('showTrack')) {
+    var showItems = SHOWCASE.filter(function (s) { return BY_ID[s[0]]; });
+    $('showTrack').innerHTML = showItems.map(function (s) {
+      var p = BY_ID[s[0]], v = p.v[0], one = p.v.length === 1;
+      return '<article class="show-card">' +
+        '<span class="show-tag">' + esc(s[1]) + '</span>' +
+        '<div class="show-img"><img src="' + esc(imgOf(v)) + '" alt="' + esc(label(p, v)) + '" width="900" height="900" loading="lazy" decoding="async"></div>' +
+        (p.brand ? '<p class="show-brand">' + esc(p.brand) + '</p>' : '') +
+        '<h3 class="show-name">' + esc(p.name) + '</h3>' +
+        '<p class="show-sub">' + (one ? esc(p.note || '\u00a0') : variantsWord(p)) + '</p>' +
+        '<div class="show-foot"><span class="show-price">' + showPrice(p) + '</span>' +
+        '<button type="button" class="show-btn" data-pid="' + esc(p.id) + '">' + (one ? 'В корзину' : 'Выбрать') + '</button></div>' +
+        '</article>';
+    }).join('');
+    if (!showItems.length) $('showcase').hidden = true;
 
-  $('showTrack').addEventListener('click', function (e) {
-    var b = e.target.closest('.show-btn');
-    var p = b && BY_ID[b.dataset.pid];
-    if (!p) return;
-    if (p.v.length === 1) {
-      setQty(p.v[0].code, (cart[p.v[0].code] || 0) + 1);
-      toast(label(p, p.v[0]) + ' — в корзине');
-      return;
-    }
-    // несколько вариантов — открываем товар в каталоге, чтобы выбрать цвет или модель
-    $('search').value = ''; state.q = ''; state.cat = p.cat;
-    renderChips(); renderGrid();
-    var card = $('grid').querySelector('.card[data-pid="' + CSS.escape(p.id) + '"]');
-    if (!card) return;
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
-    var first = card.querySelector('.vchip, .vselect');
-    if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 400);
-  });
-  document.querySelectorAll('.show-arrow').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var t = $('showTrack'), c = t.querySelector('.show-card');
-      t.scrollBy({ left: +b.dataset.dir * (c ? c.offsetWidth + 16 : 300) * 2, behavior: 'smooth' });
+    $('showTrack').addEventListener('click', function (e) {
+      var b = e.target.closest('.show-btn');
+      var p = b && BY_ID[b.dataset.pid];
+      if (!p) return;
+      if (p.v.length === 1) {
+        setQty(p.v[0].code, (cart[p.v[0].code] || 0) + 1);
+        toast(label(p, p.v[0]) + ' — в корзине');
+        return;
+      }
+      // несколько вариантов — открываем товар в каталоге, чтобы выбрать цвет или модель
+      $('search').value = ''; state.q = ''; state.cat = p.cat;
+      renderChips(); renderGrid();
+      var card = $('grid').querySelector('.card[data-pid="' + CSS.escape(p.id) + '"]');
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+      var first = card.querySelector('.vchip, .vselect');
+      if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 400);
     });
-  });
+    document.querySelectorAll('.show-arrow').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = $('showTrack'), c = t.querySelector('.show-card');
+        t.scrollBy({ left: +b.dataset.dir * (c ? c.offsetWidth + 16 : 300) * 2, behavior: 'smooth' });
+      });
+    });
+  }
 
   // ---------- КОРЗИНА ----------
   // Хранится в браузере покупателя (localStorage): { артикул варианта: количество }

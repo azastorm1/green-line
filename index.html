@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- ?v= — номер версии: увеличивайте после правок в assets/, чтобы браузеры не показывали старые файлы из кэша -->
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 
@@ -111,6 +111,7 @@
     <span>[ТЕЛЕФОН] · <a id="tgLink" data-tg>Telegram</a></span>
     <span>© 2026 PRISMA</span>
   </div>
+  <p class="wrap credits">3D-модели на первом экране: <a href="https://sketchfab.com/3d-models/airpods-pro-with-magsafe-charging-case-ios15-52e5f28b37f94f05b6c0768773137689" target="_blank" rel="noopener">AirPods Pro</a> — polyman, <a href="https://sketchfab.com/3d-models/iphone-15-pro-21a243ccceb64a4da8c0f622dcb935d3" target="_blank" rel="noopener">iPhone 15 Pro</a> — rtql8d, <a href="https://sketchfab.com/3d-models/white-low-poly-apple-magsafe-battery-pack-dc39f25d0678487eac64c6b8b886dc48" target="_blank" rel="noopener">MagSafe battery pack</a> — andertan (Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; изменены: сжаты, убраны логотипы, добавлена анимация).</p>
 </footer>
 
 <!-- КОРЗИНА (выезжает справа; наполняется из assets/app.js) -->
@@ -137,6 +138,11 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/products.js?v=7"></script>
-<script src="assets/app.js?v=7"></script>
+<script src="assets/app.js?v=8"></script>
+<!-- 3D-анимация первого экрана (assets/hero3d.js); three.js — с CDN. Без неё остаётся картинка hero.webp -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }
+</script>
+<script type="module" src="assets/hero3d.js?v=4"></script>
 </body>
 </html>
