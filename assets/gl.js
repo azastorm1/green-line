@@ -46,7 +46,7 @@ brand_p:'Наушники, колонки, смарт-часы, повербан
 v1_t:'Корзина прямо на сайте', v1_p:'Выберите товар, цвет или модель — список сохранится в этом браузере.',
 v2_t:'Заказ через Telegram', v2_p:'Заказ придёт менеджеру готовым текстом с артикулами.',
 v3_t:'Цену и наличие подтвердит менеджер', v3_p:'Ответим в Telegram и договоримся о получении.',
-img_note:'Изображения — 3D-визуализации: форма и цвет показаны приблизительно. Характеристики и цену уточняйте у менеджера.',
+credits_mod:'изменены: сжаты, убраны логотипы, добавлена анимация', img_note:'Изображения — 3D-визуализации: форма и цвет показаны приблизительно. Характеристики и цену уточняйте у менеджера.',
 f_cat:'Категория', f_priced:'Только с ценой', f_new:'Новинки', reset:'Сбросить фильтры', all:'Все',
 search_ph:'Поиск: наушники, iPhone 15, PR-083…', s_def:'По каталогу', s_new:'Сначала новинки', s_asc:'Сначала дешевле', s_desc:'Сначала дороже',
 found:'Найдено', none:'Ничего не нашлось. Попробуйте другой запрос или сбросьте фильтры.',
@@ -90,7 +90,7 @@ brand_p:'Quloqchinlar, kolonkalar, smart-soatlar, powerbanklar, zaryadlovchilar,
 v1_t:'Savat saytning o‘zida', v1_p:'Mahsulot, rang yoki modelni tanlang — ro‘yxat shu brauzerda saqlanadi.',
 v2_t:'Telegram orqali buyurtma', v2_p:'Buyurtma menejerga artikullar bilan tayyor matn ko‘rinishida keladi.',
 v3_t:'Narx va mavjudlikni menejer tasdiqlaydi', v3_p:'Telegramda javob beramiz va olib ketish haqida kelishamiz.',
-img_note:'Rasmlar — 3D vizualizatsiya: shakli va rangi taxminiy ko‘rsatilgan. Xususiyatlar va narxni menejerdan aniqlang.',
+credits_mod:'o‘zgartirilgan: siqilgan, logotiplar olib tashlangan, animatsiya qo‘shilgan', img_note:'Rasmlar — 3D vizualizatsiya: shakli va rangi taxminiy ko‘rsatilgan. Xususiyatlar va narxni menejerdan aniqlang.',
 f_cat:'Turkum', f_priced:'Faqat narxi borlar', f_new:'Yangiliklar', reset:'Filtrlarni tozalash', all:'Hammasi',
 search_ph:'Qidiruv: quloqchin, iPhone 15, PR-083…', s_def:'Katalog tartibida', s_new:'Avval yangilari', s_asc:'Avval arzonlari', s_desc:'Avval qimmatlari',
 found:'Topildi', none:'Hech narsa topilmadi. Boshqa so‘rovni sinab ko‘ring yoki filtrlarni tozalang.',
@@ -134,7 +134,7 @@ brand_p:'Headphones, speakers, smartwatches, power banks, chargers, cases and sc
 v1_t:'A cart right on the site', v1_p:'Pick a product, colour or model; the list stays saved in this browser.',
 v2_t:'Order through Telegram', v2_p:'The order reaches a manager as ready text with item codes.',
 v3_t:'A manager confirms price and stock', v3_p:'We reply on Telegram and arrange how you get your order.',
-img_note:'Images are 3D renders: shape and colour are approximate. Check specifications and prices with a manager.',
+credits_mod:'modified: compressed, logos removed, animation added', img_note:'Images are 3D renders: shape and colour are approximate. Check specifications and prices with a manager.',
 f_cat:'Category', f_priced:'With a price only', f_new:'New arrivals', reset:'Reset filters', all:'All',
 search_ph:'Search: headphones, iPhone 15, PR-083…', s_def:'Catalog order', s_new:'Newest first', s_asc:'Price: low to high', s_desc:'Price: high to low',
 found:'Found', none:'Nothing found. Try another search or reset the filters.',
@@ -216,7 +216,8 @@ const cur = p => { const i = chosen[p.id] | 0; return p.v[i] ? i : 0; };
 
 /* ================= 3D: МОДЕЛИ ================= */
 const T = window.THREE;
-const has3D = !!T && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+const webgl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+const has3D = !!T && webgl;
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const COL = { emerald: '#0f8a5f', white: '#eef0ee', graphite: '#2b2f31', silver: '#c4cacd', sand: '#d6c4a2' };
 function mat(c, o = {}) { return new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .45, metalness: .1 }, o)); }
@@ -334,75 +335,10 @@ function visLoop(el, fn) {
 }
 
 /* ================= ПЕРВЫЙ ЭКРАН: 3D-ВИТРИНА ================= */
-// первые четыре вещи — «остановки» при прокрутке (сцены 1–4 с текстом), остальные — для красоты; у каждой своя категория
-const HERO_OBJ = [
-  { m: 'case', col: '#8fb8e8', cat: 'Чехлы и стёкла', at: [-.3, .25, .9], sc: 1.25, ry: -.35 },
-  { m: 'headphones', col: COL.graphite, cat: 'Наушники', at: [-3.2, .25, -1.1], sc: 1.15, ry: .4 },
-  { m: 'speaker', col: COL.emerald, cat: 'Колонки', at: [2.3, .05, -.7], sc: .95, ry: 0 },
-  { m: 'adapter', col: COL.white, cat: 'Зарядки и кабели', at: [3.9, -.7, 1.3], sc: .72, ry: -.6 },
-  { m: 'buds', col: COL.white, cat: 'Наушники', at: [1.2, -.85, 2.4], sc: .55, ry: -.4 },
-  { m: 'mouse', col: COL.graphite, cat: 'Мыши и клавиатуры', at: [-2.1, -.9, 2.2], sc: .5, ry: .6 },
-  { m: 'watchband', col: COL.sand, cat: 'Часы и браслеты', at: [-4.6, -.6, 1.4], sc: .6, ry: .5 }
-];
+// сама витрина — в assets/gl3d.js (модуль, three.js 0.187, реалистичные модели); здесь — только её категории и связь с ней.
+// Категории четырёх «остановок» при прокрутке (сцены 1–4 с текстом) — в том же порядке, что первые вещи в gl3d.js
+const HERO_CATS = ['Чехлы и стёкла', 'Наушники', 'Колонки', 'Зарядки и кабели'];
 const HERO = {};
-function initHero() {
-  const cv = $('#heroCv'), R = mkRenderer(cv), sc = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, .1, 100);
-  lights(sc, true, isMob ? 1024 : 2048);
-  const fl = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: .14 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -1.35; fl.receiveShadow = true; sc.add(fl);
-  const ring = new T.Mesh(new T.RingGeometry(5.6, 5.63, 128), new T.MeshBasicMaterial({ color: 0x0b8a5e, transparent: true, opacity: .35 })); ring.rotation.x = -Math.PI / 2; ring.position.y = -1.34; sc.add(ring);
-  const world = new T.Group(); sc.add(world);
-  const objs = HERO_OBJ.map((d, i) => { const w = build(d.m, d.col); const h = new T.Group(); h.add(w); h.position.set(...d.at); w.rotation.set(d.rx || 0, d.ry, 0); h.scale.setScalar(d.sc); h.userData = { cat: d.cat, base: h.position.clone(), ph: i * 1.3, w, manual: false, spin: 0, sc: d.sc }; world.add(h); return h; });
-  // ключевые кадры камеры: общий план → 4 вещи → общий план сверху
-  const K = [{ p: V(0, 1.6, 11.5), t: V(0, -.1, 0) }];
-  [0, 1, 2, 3].forEach(i => { const o = objs[i].userData.base; K.push({ p: o.clone().add(V(.9, .55, 3.6)), t: o.clone(), focus: i }); });
-  K.push({ p: V(-1, 4.2, 10.5), t: V(0, -.6, 0) });
-  let yaw = 0, pitch = 0, zoom = 1, mx = 0, my = 0, drag = null, sel = null, prog = 0, stage = -1;
-  const ray = new T.Raycaster();
-  const hitObj = e => { ray.setFromCamera(ndc(e, cv), cam); const h = ray.intersectObjects(objs, true)[0]; return h ? pickRoot(h.object, objs) : null; };
-  Gest(cv, {
-    down: e => { drag = hitObj(e); },
-    drag: (dx, dy) => { if (drag) { drag.userData.w.rotation.y += dx * .012; drag.userData.w.rotation.x = Math.max(-1, Math.min(1, drag.userData.w.rotation.x + dy * .008)); } else { yaw += dx * .004; pitch = Math.max(-.25, Math.min(.35, pitch + dy * .002)); } },
-    up: () => { drag = null; }, tap: e => select(hitObj(e)), zoom: k => { zoom = Math.max(.55, Math.min(1.5, zoom * k)); },
-    wheel: e => { if (!e.ctrlKey) return false; zoom = Math.max(.55, Math.min(1.5, zoom * (1 + e.deltaY * .002))); return true; },
-    hover: e => { cv.style.cursor = hitObj(e) ? 'pointer' : 'grab'; }
-  });
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; } }, { passive: true });
-  $('#zIn').onclick = () => { zoom = Math.max(.55, zoom * .85); }; $('#zOut').onclick = () => { zoom = Math.min(1.5, zoom * 1.18); };
-  function select(o) { if (sel && sel !== o) { sel.userData.manual = false; sel.userData.w.userData.exT = 0; } sel = o; const pn = $('#selPanel'); if (!o) { pn.classList.add('out'); return; } o.userData.spin = 1; renderSel(); pn.classList.remove('out'); }
-  function renderSel() { if (!sel) return; const c = sel.userData.cat; $('#selName').textContent = catName(c); $('#selCount').textContent = itemsTxt(countIn(c)); $('#selGo').dataset.cat = c; $('#selEx span').textContent = sel.userData.w.userData.exT > .5 ? t('assemble') : t('explode'); }
-  HERO.select = select; HERO.renderSel = renderSel;
-  $('#selEx').onclick = () => { if (!sel) return; const w = sel.userData.w; sel.userData.manual = true; w.userData.exT = w.userData.exT > .5 ? 0 : 1; renderSel(); };
-  $('#selX').onclick = () => select(null);
-  function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-  new ResizeObserver(size).observe(cv); size();
-  const hero = $('#hero'), stEls = $$('#stages .stage'), dots = $$('#prog i');
-  function scrollProg() { const r = hero.getBoundingClientRect(), span = r.height - innerHeight; prog = Math.max(0, Math.min(1, -r.top / Math.max(1, span))); }
-  addEventListener('scroll', scrollProg, { passive: true }); scrollProg();
-  const cp = V(0, 0, 0), ct = V(0, 0, 0), tp = V(0, 0, 0), tt = V(0, 0, 0); let first = true;
-  visLoop(cv, (dt, time) => {
-    const n = K.length - 1, f = prog * n, i = Math.min(n - 1, Math.floor(f)), lt = f - i;
-    const hold = x => { const a = .22; return x < a ? 0 : x > 1 - a ? 1 : ease((x - a) / (1 - 2 * a)); }; const k = hold(lt);
-    tp.copy(K[i].p).lerp(K[i + 1].p, k); tt.copy(K[i].t).lerp(K[i + 1].t, k);
-    const port = cv.clientWidth < 760, wide = cv.clientWidth > 1000;
-    const shift = V(0, 0, 0); if (port) shift.y = -.75; else if (wide && Math.round(f) > 0 && Math.round(f) < n) shift.x = -1.1; else if (!port && Math.round(f) === 0) shift.x = -1.6;
-    if (port && Math.round(f) === 0) { tp.z += 4.5; shift.y = -1.2; }
-    tt.add(shift);
-    const off = tp.clone().sub(tt); off.multiplyScalar(zoom);
-    const yy = yaw + (S.rm ? 0 : mx * .18), pp = pitch + (S.rm ? 0 : my * .08); off.applyAxisAngle(V(0, 1, 0), yy);
-    const right = V(off.z, 0, -off.x).normalize(); off.applyAxisAngle(right, pp); tp.copy(tt).add(off);
-    if (first) { cp.copy(tp); ct.copy(tt); first = false; } const a = S.rm ? 1 : Math.min(1, dt * 4); cp.lerp(tp, a); ct.lerp(tt, a); cam.position.copy(cp); cam.lookAt(ct);
-    if (!drag) yaw *= Math.pow(.2, dt);
-    const s = Math.round(f); if (s !== stage) { stage = s; stEls.forEach((el, j) => el.classList.toggle('out', j !== s)); dots.forEach((d, j) => d.classList.toggle('on', j === s)); }
-    objs.forEach((o, j) => { const u = o.userData, w = u.w;
-      if (!S.rm) o.position.y = u.base.y + Math.sin(time * .9 + u.ph) * .08;
-      if (u.spin > 0) { w.rotation.y += dt * 6 * u.spin; u.spin = Math.max(0, u.spin - dt * 1.2); } else if (!S.rm && drag !== o) w.rotation.y += dt * .12;
-      if (!u.manual) w.userData.exT = (K[s] && K[s].focus === j && Math.abs(f - s) < .3) ? 1 : 0;
-      stepExplode(w, dt);
-      const glow = o === sel ? 1 : 0; o.scale.setScalar(u.sc * (1 + glow * .06 * (1 + Math.sin(time * 4) * .3))); });
-    if (sel) $('#selEx span').textContent = sel.userData.w.userData.exT > .5 ? t('assemble') : t('explode');
-    ring.rotation.z += dt * .05; R.render(sc, cam);
-  });
-}
 
 /* ================= 3D-КОМНАТА «СТАНЦИЯ С АЛИСОЙ» ================= */
 const STATION = byId[SHOP.station] || P.find(p => /яндекс/i.test(p.brand || '')) || null;
@@ -550,7 +486,7 @@ function renderStatic() {
   $('#bento').innerHTML = CATS_USED.map((c, i) => { const p = P.find(x => x.cat === c); let cls = i === 0 ? 'big' : ''; if (i > 0 && wide > 0 && i >= n - wide) cls = 'wide';
     return `<a class="tile ${cls}" href="#catalog" data-cat="${esc(c)}"><b>${esc(catName(c))}</b><small>${esc(itemsTxt(countIn(c)))}</small><img loading="lazy" src="${esc(imgOf(p.v[0]))}" alt=""></a>`; }).join('');
   // подписи сцен первого экрана
-  $$('#stages .stage').forEach(el => { const s = +el.dataset.s; if (s < 1 || s > 4) return; const c = HERO_OBJ[s - 1].cat;
+  $$('#stages .stage').forEach(el => { const s = +el.dataset.s; if (s < 1 || s > 4) return; const c = HERO_CATS[s - 1];
     el.querySelector('.hs-name').textContent = catName(c); el.querySelector('.hs-count').textContent = itemsTxt(countIn(c)); el.querySelector('.hs-go').dataset.cat = c; });
   $('#s5p').textContent = t('s5_p').replace('{n}', itemsTxt(P.length));
   renderFeat();
@@ -767,19 +703,24 @@ else $('#cartOrder').setAttribute('aria-disabled', 'true');
 
 /* ================= ЗАПУСК ================= */
 function progBar(p) { $('#lbar').style.width = p + '%'; }
+// без 3D: короткий первый экран с картинкой-подсветкой вместо витрины
+function heroFallback() {
+  if (!$('#heroCv')) return;
+  $('#hero').style.height = 'auto'; $('#hero .stick').style.position = 'relative';
+  $('#heroCv').replaceWith(Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;background:radial-gradient(circle at 70% 40%,#bfe8d6,transparent 60%)' }));
+  $('.prog,.ctl,.hint').forEach(e => { e.hidden = true; });
+  $('#stages .stage').forEach(el => el.classList.toggle('out', el.dataset.s !== '0'));
+  HERO.select = null; $('#selPanel').classList.add('out');
+}
+// всё, что нужно 3D-модулю (assets/gl3d.js)
+window.GL = { SHOP, S, t, $, $, isMob, esc, catName, itemsTxt, countIn, title, priceText, cur, addCart, STATION, HERO, ROOM, heroFallback };
 function boot() {
   setRM(S.rm); progBar(20); updateBadge();
+  if (!webgl) heroFallback();   // витрину запускает assets/gl3d.js; если он не загрузится — тоже heroFallback()
   if (has3D) {
-    try { initHero(); progBar(70); } catch (err) { console.error(err); }
     const rio = new IntersectionObserver(es => { if (es[0].isIntersecting) { rio.disconnect(); try { initRoom(); ROOM.setMode('day'); } catch (err) { console.error(err); } } }, { rootMargin: '400px' });
     rio.observe($('#roomCv'));
-  } else {
-    // без WebGL: короткий первый экран без 3D, комнату прячем
-    $('#hero').style.height = 'auto'; $('#hero .stick').style.position = 'relative';
-    $('#heroCv').replaceWith(Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;background:radial-gradient(circle at 70% 40%,#bfe8d6,transparent 60%)' }));
-    $$('.prog,.ctl,.hint').forEach(e => { e.hidden = true; });
-    $('#smart-home').hidden = true;
-  }
+  } else $('#smart-home').hidden = true;   // без WebGL комнату прячем
   progBar(100); applyI18n(); setTimeout(() => $('#loader').classList.add('done'), 250);
 }
 boot();

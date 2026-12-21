@@ -264,6 +264,7 @@ footer{background:#0b1210;color:#cfd9d4;padding:64px 0 28px}
 footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px}
 footer h4{color:#fff;margin:0 0 14px;font-size:15px}footer a{display:block;text-decoration:none;padding:6px 0;color:#cfd9d4}footer a:hover{color:#3fd69f}
 footer .logo{color:#fff;margin-bottom:14px}footer p{font-size:14px;color:#8fa39b;max-width:320px;margin:0 0 10px}
+footer .credits{margin-top:12px;font-size:12px;color:#8fa39b;opacity:.8}footer .credits a{color:inherit}
 footer .lgl{border-top:1px solid #1f2b27;margin-top:40px;padding-top:20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#8fa39b}
 footer .chk{color:#cfd9d4;font-size:14px}
 @media(max-width:800px){footer .cols{grid-template-columns:1fr 1fr}}
