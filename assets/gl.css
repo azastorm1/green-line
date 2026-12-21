@@ -1,4 +1,4 @@
-/* PRISMA — новый дизайн (по макету GREEN LINE). Разметка — new/index.html, логика — assets/gl.js */
+/* GREEN LINE — новый дизайн магазина. Разметка — new/index.html, логика — assets/gl.js */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1311);--soft:light-dark(#f1f4f2,#141d1a);--card:light-dark(#ffffff,#16211d);--ink:light-dark(#0d1714,#eef3f0);--mute:light-dark(#5b6763,#9aa8a3);--line:light-dark(#e1e6e3,#26332e);--em:#0b8a5e;--em2:light-dark(#0a7a53,#22c08a);--emsoft:light-dark(#e4f3ec,#13352a);--warn:#c9781a;--bad:#c0392b;--r:18px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
