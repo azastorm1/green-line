@@ -504,7 +504,7 @@ function heroFallback() {
 // 3D совсем не запустилось (нет WebGL или не загрузился модуль): короткий первый экран, комнату прячем
 function no3D() { heroFallback(); $('#smart-home').hidden = true; }
 // всё, что нужно 3D-модулю (assets/gl3d.js)
-window.GL = { SHOP, S, t, $, $$, isMob, esc, catName, itemsTxt, countIn, title, priceText, cur, addCart, STATION, HERO, ROOM, heroFallback, no3D };
+window.GL = { SHOP, S, t, $, $$, isMob, esc, catName, itemsTxt, countIn, title, priceText, cur, addCart, STATION, HERO, ROOM, heroFallback, no3D, webgl };
 function boot() {
   setRM(S.rm); progBar(20); updateBadge();
   if (!webgl) no3D();   // витрину и комнату запускает assets/gl3d.js; если он не загрузится — тоже no3D()

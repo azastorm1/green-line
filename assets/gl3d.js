@@ -355,7 +355,7 @@ const ROOM_DIR = new URL('3d/room/', import.meta.url);
 const RW = 3, RD = 2.5, RH = 2.8;
 // hemi — общий свет [небо, пол, сила]; sun — солнце из окна; lamp — лампы (кандела); env — сила отражений; tv — яркость экрана; sky — окно; bg — фон
 const MODES = {
-  day: { hemi: ['#ffffff', '#b9a58a', 1.4], sun: ['#fff1dc', 3.2], lamp: ['#ffd9a8', 0], env: 0.5, tv: 0.55, sky: ['#9fd3ff', '#eaf6ff'], bg: '#1b2420' },
+  day: { hemi: ['#ffffff', '#b9a58a', 1.15], sun: ['#fff1dc', 2.4], lamp: ['#ffd9a8', 0], env: 0.5, tv: 0.55, sky: ['#9fd3ff', '#eaf6ff'], bg: '#1b2420' },
   eve: { hemi: ['#ffcf9e', '#6a4a30', 0.3], sun: ['#ff9150', 0.45], lamp: ['#ffb35c', 6], env: 0.18, tv: 0.6, sky: ['#ff9a5c', '#4a3a6a'], bg: '#17130f' },
   cinema: { hemi: ['#5b6cff', '#101020', 0.08], sun: ['#3040a0', 0.05], lamp: ['#4a5bff', 0.7], env: 0.05, tv: 1.6, sky: ['#0c1430', '#1a2450'], bg: '#07080f' },
   em: { hemi: ['#7dffc9', '#0b3d2e', 0.28], sun: ['#0f8a5f', 0.3], lamp: ['#22e09a', 5], env: 0.16, tv: 0.7, sky: ['#0b3d2e', '#22e09a'], bg: '#08140f' },
@@ -375,7 +375,9 @@ function pbr(name, rep, o = {}) {
 function rmesh(geo, mat, x, y, z, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
 // диван из ткани букле: основание, подлокотники, спинка и подушки со скруглёнными краями (смотрит на +z)
 function sofa() {
-  const m = pbr('wool_boucle', [2.5, 2.5], { color: 0xefe8de });
+  // только рельеф и шероховатость букле: цветная текстура Poly Haven — в клетку, а нужен однотонный кремовый диван
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xe4ddd0, roughness: 1, sheen: 0.5, sheenRoughness: 0.8, sheenColor: 0xffffff,
+    normalMap: roomTex('wool_boucle_nor_gl', [2.5, 2.5]), normalScale: new THREE.Vector2(1.3, 1.3), roughnessMap: roomTex('wool_boucle_Rough', [2.5, 2.5]) });
   const legM = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.5 });
   const g = new THREE.Group();
   const rb = (w, h, d, r, x, y, z) => rmesh(new RoundedBoxGeometry(w, h, d, 4, r), m, x, y, z, g);
@@ -436,7 +438,8 @@ function initRoom() {
   // пол, стены, плинтусы
   const floorM = pbr('herringbone_parquet', [3, 2.5], { color: 0xf2e6d8 });
   const floor = rmesh(new THREE.PlaneGeometry(RW * 2, RD * 2), floorM, 0, 0, 0, sc); floor.rotation.x = -PI / 2; floor.castShadow = false;
-  const wallM = (rx) => pbr('white_plaster_02', [rx, 1.4], { color: 0xf4f1ea });
+  // крашеные стены: ровный цвет и лёгкий рельеф штукатурки
+  const wallM = (rx) => new THREE.MeshStandardMaterial({ color: 0xeeebe4, roughness: 0.92, normalMap: roomTex('white_plaster_02_nor_gl', [rx, 1.4]), normalScale: new THREE.Vector2(0.35, 0.35) });
   const back = rmesh(new THREE.PlaneGeometry(RW * 2, RH), wallM(3), 0, RH / 2, -RD, sc); back.castShadow = false;
   const left = rmesh(new THREE.PlaneGeometry(RD * 2, RH), wallM(2.5), -RW, RH / 2, 0, sc); left.rotation.y = PI / 2; left.castShadow = false;
   const right = rmesh(new THREE.PlaneGeometry(RD * 2, RH), wallM(2.5), RW, RH / 2, 0, sc); right.rotation.y = -PI / 2; right.castShadow = false;
@@ -461,19 +464,19 @@ function initRoom() {
   const tvT = new THREE.CanvasTexture(tvC); tvT.colorSpace = THREE.SRGBColorSpace;
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.43, 0.815), new THREE.MeshBasicMaterial({ map: tvT, toneMapped: false })); scr.position.z = 0.0185; tvG.add(scr);
   const gloss = new THREE.Mesh(new THREE.PlaneGeometry(1.43, 0.815), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.12, depthWrite: false })); gloss.position.z = 0.019; tvG.add(gloss);
-  const tvLight = new THREE.PointLight(0x7fd1b0, 0, 0, 2); tvLight.position.set(0, 1.4, -RD + 0.6); sc.add(tvLight);
+  const tvLight = new THREE.PointLight(0x7fd1b0, 0, 0, 2); tvLight.position.set(0, 1.45, -RD + 0.3); sc.add(tvLight);
 
   const dev = []; const addDev = (obj, kind, hitR, hy = 0) => { obj.userData.dev = { kind }; if (hitR) { const h = hitBox(hitR); h.position.y = hy; obj.add(h); } dev.push(obj); return obj; };
   addDev(tvG, 'tv');
   // Яндекс Станция Мини 3 — та же модель, что на фото товара (в см → м, чуть крупнее жизни, чтобы её было видно)
-  const st = new THREE.Group(); const stM = M.puckSpeaker({ color: 0x4a4d52 }); stM.scale.setScalar(0.016); st.add(stM); shadows(st);
-  st.position.set(0.78, 0.68, -RD + 0.26); st.rotation.y = -0.3; sc.add(st); addDev(st, 'speaker', 0.2);
+  const st = new THREE.Group(); const stM = M.puckSpeaker({ color: 0x4a4d52 }); stM.scale.setScalar(0.024); st.add(stM); shadows(st);
+  st.position.set(0.45, 0.68, -RD + 0.26); st.rotation.y = -0.3; sc.add(st); addDev(st, 'speaker', 0.2);
   let ringM = null; stM.traverse((o) => { if (o.isMesh && o.geometry.type === 'TorusGeometry') ringM = o.material; });
-  const stLight = new THREE.PointLight(0x8a6cff, 0, 1.2, 2); stLight.position.set(0.78, 0.8, -RD + 0.3); sc.add(stLight);
-  const waves = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.004, 8, 64), new THREE.MeshBasicMaterial({ color: 0x8f73ff, transparent: true, opacity: 0, toneMapped: false })); m.rotation.x = PI / 2; m.position.set(0.78, 0.74, -RD + 0.26); sc.add(m); return m; });
+  const stLight = new THREE.PointLight(0x8a6cff, 0, 1.2, 2); stLight.position.set(0.45, 0.82, -RD + 0.32); sc.add(stLight);
+  const waves = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.004, 8, 64), new THREE.MeshBasicMaterial({ color: 0x8f73ff, transparent: true, opacity: 0, toneMapped: false })); m.rotation.x = PI / 2; m.position.set(0.45, 0.77, -RD + 0.26); sc.add(m); return m; });
   // торшер у дивана и подвесная лампа над столиком
-  const fl = floorLamp(); fl.position.set(-RW + 0.42, 0, 1.25); sc.add(fl); addDev(fl, 'light', 0.3, 1.45);
-  const flLight = new THREE.PointLight(0xffd9a8, 0, 0, 2); flLight.position.set(-RW + 0.42, 1.5, 1.25); sc.add(flLight);
+  const fl = floorLamp(); fl.position.set(-RW + 0.42, 0, -1.9); sc.add(fl); addDev(fl, 'light', 0.3, 1.45);
+  const flLight = new THREE.PointLight(0xffd9a8, 0, 0, 2); flLight.position.set(-RW + 0.42, 1.5, -1.9); sc.add(flLight);
   const pend = new THREE.Group(); pend.position.set(-1.2, 0, -0.35); sc.add(pend); addDev(pend, 'light');
   const pendGlow = new THREE.Mesh(new THREE.CircleGeometry(0.12, 32), new THREE.MeshBasicMaterial({ color: 0x555555, toneMapped: false })); pendGlow.rotation.x = PI / 2; pendGlow.position.y = RH - 1.17 + 0.235; pend.add(pendGlow);
   const pendLight = new THREE.PointLight(0xffd9a8, 0, 0, 2); pendLight.position.set(-1.2, RH - 1.17 + 0.16, -0.35); sc.add(pendLight);
@@ -493,17 +496,21 @@ function initRoom() {
   put('modern_wooden_cabinet', 0, 0, -RD + 0.27);
   put('modern_coffee_table_01', -1.2, 0, -0.35);
   put('mid_century_lounge_chair', 1.15, 0, 0.55, -1.25);
-  put('side_table_01', -RW + 0.42, 0, -1.85, PI / 2);
-  put('potted_plant_02', RW - 0.45, 0, -RD + 0.45, 0.6);
+  put('side_table_01', -RW + 0.42, 0, 1.2, PI / 2);
+  put('potted_plant_02', RW - 0.5, 0, -RD + 0.5, 0.6, 1.45);
   put('potted_plant_04', -0.62, 0.68, -RD + 0.24);
   put('ceramic_vase_01', -0.92, 0.68, -RD + 0.25);
   put('ceramic_vase_01', -1.05, 0.39, -0.15, 0, 0.6);
-  put('modern_ceiling_lamp_01', 0, RH - 1.17, 0).then((o) => { if (o) { sc.remove(o); o.position.set(0, RH - 1.17, 0); pend.add(o); } });
+  const pendMats = [];   // светлые (стеклянные) части плафона — светятся, когда лампа включена
+  put('modern_ceiling_lamp_01', 0, RH - 1.17, 0).then((o) => {
+    if (!o) return; sc.remove(o); o.position.set(0, RH - 1.17, 0); pend.add(o);
+    o.traverse((m) => { if (m.isMesh && /glass|globe/i.test(m.material.name)) { m.material = m.material.clone(); pendMats.push(m.material); } });
+  });
   // iPhone на приставном столике, экран светится
   loader.loadAsync(new URL('iphone.glb', GLB).href).then((g) => {
     const ph = new THREE.Group(); const p = g.scene.clone(true); p.scale.setScalar(0.001); ph.add(p);
     const s2 = new THREE.Mesh(new THREE.PlaneGeometry(PH.screenW / 100, PH.screenH / 100), new THREE.MeshBasicMaterial({ map: lockScreen(), alphaTest: 0.5, toneMapped: false })); s2.position.z = 0.00012; ph.add(s2);
-    ph.rotation.set(-PI / 2, 0, 0.5); ph.position.set(-RW + 0.42, 0.553 + 0.0074, -1.85); shadows(ph); sc.add(ph);
+    ph.rotation.set(-PI / 2, 0, 0.5); ph.position.set(-RW + 0.42, 0.553 + 0.0074, 1.2); shadows(ph); sc.add(ph);
   }).catch((e) => console.warn('iphone', e));
 
   Object.assign(ROOM, { mode: ROOM.mode || 'day', tvOn: true });
@@ -551,10 +558,11 @@ function initRoom() {
   drawTV(0);
   function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   new ResizeObserver(size).observe(cv); size();
-  const look = V(-0.25, 1.0, -0.9), stTop = V(0.78, 0.9, -RD + 0.26), proj = V(); let tvAcc = 0;
+  const look = V(-0.25, 1.0, -0.9), stTop = V(0.45, 0.95, -RD + 0.26), proj = V(); let tvAcc = 0;
   visLoop(cv, (dt, time) => {
-    const asp = cam.aspect, d = (asp < 1 ? 8.6 : 5.9) * zoom;
-    cam.position.set(look.x + Math.sin(yaw) * d, 1.75 + pitch * 5 + (asp < 1 ? 0.7 : 0), look.z + Math.cos(yaw) * d); cam.lookAt(look);
+    const asp = cam.aspect, port = asp < 1, d = (port ? 7.4 : 5.9) * zoom;
+    if (cam.fov !== (port ? 62 : 45)) { cam.fov = port ? 62 : 45; cam.updateProjectionMatrix(); }   // в вертикальном экране — шире угол, чтобы комната помещалась
+    cam.position.set(look.x + Math.sin(yaw) * d, 1.75 + pitch * 5 + (port ? 0.3 : 0), look.z + Math.cos(yaw) * d); cam.lookAt(look);
     const M0 = MODES[ROOM.mode], k = S.rm ? 1 : Math.min(1, dt * 2.5);
     cur.hemiS.lerp(c1.set(M0.hemi[0]), k); cur.hemiG.lerp(c2.set(M0.hemi[1]), k); cur.hi += (M0.hemi[2] - cur.hi) * k;
     cur.sun.lerp(c1.set(M0.sun[0]), k); cur.si += (M0.sun[1] - cur.si) * k;
@@ -565,6 +573,7 @@ function initRoom() {
     [pendLight, flLight].forEach((l) => { l.color.copy(cur.lamp); l.intensity = cur.li; });
     const glow = Math.min(1, cur.li / 4);
     pendGlow.material.color.copy(cur.lamp).multiplyScalar(0.25 + glow * 1.6);
+    pendMats.forEach((m) => { m.emissive.copy(cur.lamp); m.emissiveIntensity = glow * 0.9; });
     fl.userData.bulb.material.color.copy(cur.lamp).multiplyScalar(0.3 + glow * 1.5);
     fl.userData.shade.material.emissive.copy(cur.lamp); fl.userData.shade.material.emissiveIntensity = glow * 0.8;
     scr.material.color.setScalar(Math.max(0.02, Math.min(1, cur.tv)));
@@ -591,14 +600,17 @@ function initRoom() {
 }
 
 // ================= ЗАПУСК =================
-try {
-  initHero();
-} catch (e) {
-  console.error('GREEN LINE 3D:', e);
-  G.heroFallback();
+// без WebGL gl.js уже показал страницу без 3D — здесь делать нечего
+if (G.webgl) {
+  try {
+    initHero();
+  } catch (e) {
+    console.error('GREEN LINE 3D:', e);
+    G.heroFallback();
+  }
 }
 // комнату строим, когда до неё докрутили (модели комнаты ~7 МБ — не нужны тем, кто до неё не дошёл)
-const roomCv = $('#roomCv');
+const roomCv = G.webgl && $('#roomCv');
 if (roomCv) {
   const rio = new IntersectionObserver((es) => {
     if (!es[0].isIntersecting) return;
