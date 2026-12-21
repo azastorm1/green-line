@@ -184,13 +184,12 @@
 <div id="search" role="dialog" aria-modal="true" data-ia="search"><button class="ib" id="sClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button><div class="wrap"><label class="field"><svg class="i"><use href="#i-search"/></svg><input id="sq" type="search" data-ip="search_ph" data-ia="search" autocomplete="off"></label><div id="sRes"></div></div></div>
 <div id="toasts" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../assets/products.js?v=8"></script>
 <script src="../assets/gl.js?v=2"></script>
-<!-- 3D-витрина первого экрана (assets/gl3d.js): three.js 0.187 с CDN; если не загрузится — короткий первый экран без 3D -->
+<!-- 3D: витрина первого экрана и комната (assets/gl3d.js), three.js 0.187 с CDN; если не загрузится — страница без 3D -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }
 </script>
-<script type="module" src="../assets/gl3d.js?v=1" onerror="window.GL&&GL.heroFallback()"></script>
+<script type="module" src="../assets/gl3d.js?v=1" onerror="window.GL&&GL.no3D()"></script>
 </body>
 </html>

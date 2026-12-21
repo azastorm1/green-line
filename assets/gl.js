@@ -34,7 +34,7 @@ cats_t:'Категории', cats_p:'От кабеля до смарт-часо�
 feat_k:'В центре внимания', feat_pick:'{n} на выбор', choose:'Выбрать вариант',
 new_t:'Новинки', new_p:'Последние поступления в каталог.',
 smart_t:'Станция с Алисой', smart_p:'Нажмите на Станцию — Алиса ответит. Лампы переключают режимы света, розетки — телевизор.',
-room_hint:'Нажмите на устройство · тяните для обзора', smart_note:'Комната — для примера: Станции Яндекс есть в каталоге, а лампы и телевизор здесь для атмосферы.',
+room_hint:'Нажмите на устройство · тяните для обзора', smart_note:'Комната — для примера: Станции Яндекс есть в каталоге, а мебель, лампы и телевизор здесь для атмосферы.',
 m_day:'День', m_eve:'Вечер', m_cinema:'Кино', m_em:'Изумруд', m_off:'Ночь', alice_n:'Алиса',
 alice:['Привет! Я Алиса.', 'Включаю вечерний свет.', 'Ставлю вашу волну.', 'Напомню через 10 минут.'],
 how_t:'Как заказать', how_p:'Без регистрации и оплаты на сайте: соберите корзину и отправьте её нам в Telegram.',
@@ -78,7 +78,7 @@ cats_t:'Turkumlar', cats_p:'Kabeldan smart-soatgacha — telefon, ovoz va ish uc
 feat_k:'Diqqat markazida', feat_pick:'Tanlash uchun {n}', choose:'Variantni tanlash',
 new_t:'Yangiliklar', new_p:'Katalogga so‘nggi qo‘shilganlar.',
 smart_t:'Alisa bilan Stansiya', smart_p:'Stansiyani bosing — Alisa javob beradi. Chiroqlar yorug‘lik rejimini, rozetkalar televizorni almashtiradi.',
-room_hint:'Qurilmani bosing · ko‘rish uchun torting', smart_note:'Xona — namuna uchun: Yandex Stansiyalari katalogda bor, chiroqlar va televizor esa muhit uchun.',
+room_hint:'Qurilmani bosing · ko‘rish uchun torting', smart_note:'Xona — namuna uchun: Yandex Stansiyalari katalogda bor, mebel, chiroqlar va televizor esa muhit uchun.',
 m_day:'Kunduz', m_eve:'Kechqurun', m_cinema:'Kino', m_em:'Zumrad', m_off:'Tun', alice_n:'Alisa',
 alice:['Salom! Men Alisaman.', 'Kechki yorug‘likni yoqyapman.', 'Sizning to‘lqiningizni qo‘yyapman.', '10 daqiqadan keyin eslataman.'],
 how_t:'Qanday buyurtma berish', how_p:'Saytda ro‘yxatdan o‘tish va to‘lovsiz: savatni to‘ldiring va uni bizga Telegramda yuboring.',
@@ -122,7 +122,7 @@ cats_t:'Categories', cats_p:'From cables to smartwatches: everything for your ph
 feat_k:'In the spotlight', feat_pick:'{n} to choose from', choose:'Choose an option',
 new_t:'New arrivals', new_p:'The latest additions to the catalog.',
 smart_t:'Station with Alice', smart_p:'Tap the Station and Alice answers. The lamps switch the lighting, the plugs switch the TV.',
-room_hint:'Tap a device · drag to look around', smart_note:'The room is just an example: Yandex Stations are in the catalog, the lamps and TV are here for atmosphere.',
+room_hint:'Tap a device · drag to look around', smart_note:'The room is just an example: Yandex Stations are in the catalog, the furniture, lamps and TV are here for atmosphere.',
 m_day:'Day', m_eve:'Evening', m_cinema:'Cinema', m_em:'Emerald', m_off:'Night', alice_n:'Alice',
 alice:["Hi! I'm Alice.", 'Turning on the evening lights.', 'Playing your mix.', "I'll remind you in 10 minutes."],
 how_t:'How to order', how_p:'No sign-up and no payment on the site: fill your cart and send it to us on Telegram.',
@@ -214,228 +214,17 @@ const imgOf = v => IMG + v.img + '.webp';
 const catName = (c, l = S.lang) => l === 'ru' ? c : ((CAT_T[c] || {})[l] || c);
 const cur = p => { const i = chosen[p.id] | 0; return p.v[i] ? i : 0; };
 
-/* ================= 3D: МОДЕЛИ ================= */
-const T = window.THREE;
+/* ================= 3D ================= */
+// витрина первого экрана и комната «Станция с Алисой» — в assets/gl3d.js (модуль, three.js 0.187, реалистичные модели);
+// здесь — только данные для них и связь с ними (window.GL ниже)
 const webgl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
-const has3D = !!T && webgl;
-const V = (x, y, z) => new T.Vector3(x, y, z);
-const COL = { emerald: '#0f8a5f', white: '#eef0ee', graphite: '#2b2f31', silver: '#c4cacd', sand: '#d6c4a2' };
-function mat(c, o = {}) { return new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .45, metalness: .1 }, o)); }
-function rbox(w, h, d, r) {
-  const b = Math.min(d * .35, r * .6), W = w - 2 * b, Hh = h - 2 * b, R = Math.max(.001, Math.min(r - b, W / 2, Hh / 2)); const s = new T.Shape(), x = -W / 2, y = -Hh / 2;
-  s.moveTo(x + R, y); s.lineTo(x + W - R, y); s.quadraticCurveTo(x + W, y, x + W, y + R); s.lineTo(x + W, y + Hh - R); s.quadraticCurveTo(x + W, y + Hh, x + W - R, y + Hh); s.lineTo(x + R, y + Hh); s.quadraticCurveTo(x, y + Hh, x, y + Hh - R); s.lineTo(x, y + R); s.quadraticCurveTo(x, y, x + R, y);
-  const g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, d - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 6 }); g.center(); return g;
-}
-function part(g, parent, geo, m, pos, ex, o = {}) { const me = new T.Mesh(geo, m); me.position.copy(pos); me.castShadow = true; me.receiveShadow = true; if (o.rot) me.rotation.set(...o.rot); if (o.sc) me.scale.set(...o.sc); me.userData.base = pos.clone(); if (ex) me.userData.ex = ex; if (o.tint) me.userData.tint = 1; parent.add(me); return me; }
-let screenTex = null;
-function getScreen() {
-  if (screenTex) return screenTex; const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 256, 512); g.addColorStop(0, '#0f8a5f'); g.addColorStop(.55, '#0b3d2e'); g.addColorStop(1, '#081512'); x.fillStyle = g; x.fillRect(0, 0, 256, 512);
-  x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '600 64px Manrope,sans-serif'; x.textAlign = 'center'; x.fillText('12:45', 128, 120); x.font = '500 18px Manrope,sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText(SHOP.name, 128, 150);
-  for (let i = 0; i < 8; i++) { x.fillStyle = `rgba(255,255,255,${.12 + .05 * (i % 3)})`; const cx = 40 + (i % 4) * 58, cy = 330 + Math.floor(i / 4) * 64; x.beginPath(); x.roundRect ? x.roundRect(cx - 20, cy - 20, 40, 40, 10) : x.rect(cx - 20, cy - 20, 40, 40); x.fill(); }
-  screenTex = new T.CanvasTexture(c); screenTex.encoding = T.sRGBEncoding; return screenTex;
-}
-const B = {
-phone(g, c) { part(g, g, rbox(.8, 1.64, .085, .12), mat(c, { metalness: .65, roughness: .3 }), V(0, 0, 0), null, { tint: 1 });
-  part(g, g, rbox(.77, 1.61, .012, .11), mat('#07100d', { roughness: .08, metalness: .3 }), V(0, 0, .046), V(0, 0, .42));
-  part(g, g, new T.PlaneGeometry(.71, 1.53), new T.MeshStandardMaterial({ map: getScreen(), emissive: '#ffffff', emissiveMap: getScreen(), emissiveIntensity: .85, roughness: .2 }), V(0, 0, .054), V(0, 0, .5));
-  part(g, g, new T.BoxGeometry(.62, .9, .02), mat('#1f6b4c', { roughness: .6 }), V(0, .15, .02), V(0, 0, .24));
-  part(g, g, new T.BoxGeometry(.56, .7, .035), mat('#9aa3a8', { metalness: .5 }), V(0, -.25, -.01), V(0, 0, -.26));
-  const cam = new T.Group(); cam.position.set(-.2, .6, -.05); cam.userData.base = cam.position.clone(); cam.userData.ex = V(0, 0, -.5); g.add(cam);
-  part(g, cam, rbox(.32, .32, .03, .08), mat('#14181a', { roughness: .25, metalness: .4 }), V(0, 0, -.01));
-  [[-.07, .07], [.07, .07], [-.07, -.07]].forEach(p => part(g, cam, new T.CylinderGeometry(.05, .05, .03, 24), mat('#050708', { roughness: .05, metalness: .8 }), V(p[0], p[1], -.025), null, { rot: [Math.PI / 2, 0, 0] }));
-  part(g, cam, new T.CylinderGeometry(.025, .025, .02, 16), mat('#fff', { emissive: '#ffe9b0', emissiveIntensity: .4 }), V(.07, -.07, -.025), null, { rot: [Math.PI / 2, 0, 0] }); },
-case(g, c) { part(g, g, rbox(.88, 1.72, .13, .15), mat(c, { roughness: .85 }), V(0, 0, 0), null, { tint: 1 }); part(g, g, rbox(.36, .36, .14, .09), mat('#111', { roughness: .6 }), V(-.2, .6, -.01));
-  const ph = new T.Group(); ph.position.set(0, 0, .04); ph.userData.base = ph.position.clone(); ph.userData.ex = V(0, 0, .55); g.add(ph); B.phone(ph, '#2b2f31'); ph.children.forEach(m => { delete m.userData.ex; }); ph.scale.setScalar(.96); },
-charger(g, c) { part(g, g, new T.CylinderGeometry(.72, .78, .1, 64), mat(c, { metalness: .4, roughness: .35 }), V(0, 0, 0), V(0, -.15, 0), { tint: 1 });
-  part(g, g, new T.CylinderGeometry(.62, .62, .02, 64), mat('#101513', { roughness: .7 }), V(0, .06, 0), V(0, .42, 0));
-  part(g, g, new T.TorusGeometry(.32, .035, 12, 48), mat('#c27a3a', { metalness: .9, roughness: .3 }), V(0, .03, 0), V(0, .22, 0), { rot: [Math.PI / 2, 0, 0] });
-  part(g, g, new T.TorusGeometry(.75, .012, 8, 80), mat('#0f8a5f', { emissive: '#22e09a', emissiveIntensity: 1.5 }), V(0, -.03, 0), V(0, -.25, 0), { rot: [Math.PI / 2, 0, 0] }); },
-adapter(g, c) { part(g, g, rbox(.62, .62, .55, .1), mat(c, { roughness: .4 }), V(0, 0, 0), null, { tint: 1 });
-  [-.12, .12].forEach(x => part(g, g, new T.CylinderGeometry(.04, .04, .3, 12), mat('#c9ced1', { metalness: .9, roughness: .2 }), V(x, 0, -.4), V(0, 0, -.3), { rot: [Math.PI / 2, 0, 0] }));
-  [.13, -.05].forEach(y => part(g, g, rbox(.24, .08, .04, .03), mat('#111'), V(0, y, .28), V(0, 0, .15)));
-  part(g, g, new T.BoxGeometry(.4, .4, .3), mat('#1f6b4c'), V(0, 0, 0), V(.55, 0, 0)); },
-headphones(g, c) { const tm = () => mat(c, { roughness: .55, metalness: .2 });
-  part(g, g, new T.TorusGeometry(.78, .065, 16, 60, Math.PI), tm(), V(0, .05, 0), V(0, .35, 0), { tint: 1 });
-  part(g, g, new T.TorusGeometry(.72, .04, 10, 60, Math.PI), mat('#1a1d1e', { roughness: .9 }), V(0, .03, 0), V(0, .25, 0));
-  [-1, 1].forEach(s => { part(g, g, new T.BoxGeometry(.05, .36, .07), mat('#c9ced1', { metalness: .9, roughness: .2 }), V(s * .78, -.08, 0), V(s * .25, .12, 0));
-    part(g, g, new T.CylinderGeometry(.34, .34, .22, 40), tm(), V(s * .8, -.42, 0), V(s * .55, 0, 0), { rot: [0, 0, Math.PI / 2], tint: 1 });
-    part(g, g, new T.CylinderGeometry(.22, .22, .03, 32), mat('#c9ced1', { metalness: .8, roughness: .3 }), V(s * .67, -.42, 0), V(s * .3, 0, 0), { rot: [0, 0, Math.PI / 2] });
-    part(g, g, new T.TorusGeometry(.25, .085, 16, 40), mat('#16191a', { roughness: .95 }), V(s * .64, -.42, 0), V(s * .12, 0, 0), { rot: [0, Math.PI / 2, 0] }); }); },
-buds(g, c) { part(g, g, new T.SphereGeometry(.5, 40, 24), mat(c, { roughness: .3 }), V(0, -.12, 0), V(0, -.2, 0), { sc: [1.2, .7, .75], tint: 1 });
-  part(g, g, new T.SphereGeometry(.5, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2), mat(c, { roughness: .3 }), V(0, 0, 0), V(0, .45, -.2), { sc: [1.2, .55, .75], tint: 1 });
-  [-1, 1].forEach(s => { const b = new T.Group(); b.position.set(s * .25, .05, 0); b.userData.base = b.position.clone(); b.userData.ex = V(s * .6, .5, .25); g.add(b);
-    part(g, b, new T.SphereGeometry(.14, 24, 16), mat('#f4f5f4', { roughness: .25 }), V(0, 0, 0)); part(g, b, new T.CylinderGeometry(.05, .05, .3, 12), mat('#f4f5f4', { roughness: .25 }), V(0, -.18, .03)); part(g, b, new T.CylinderGeometry(.06, .06, .06, 16), mat('#2b2f31'), V(s * -.1, .02, 0), null, { rot: [0, 0, Math.PI / 2] }); }); },
-speaker(g, c) { part(g, g, new T.CylinderGeometry(.55, .55, 1.2, 48), mat(c, { roughness: .95 }), V(0, 0, 0), null, { tint: 1 });
-  part(g, g, new T.CylinderGeometry(.56, .56, .08, 48), mat('#c9ced1', { metalness: .8, roughness: .3 }), V(0, .64, 0), V(0, .55, 0));
-  part(g, g, new T.TorusGeometry(.4, .025, 10, 60), mat('#0f8a5f', { emissive: '#2ff0a8', emissiveIntensity: 1.6 }), V(0, .69, 0), V(0, .6, 0), { rot: [Math.PI / 2, 0, 0] });
-  part(g, g, new T.CylinderGeometry(.35, .2, .22, 32), mat('#222', { roughness: .4, metalness: .5 }), V(0, .38, 0), V(0, .32, 0));
-  part(g, g, new T.CylinderGeometry(.56, .56, .08, 48), mat('#202425', { roughness: .6 }), V(0, -.64, 0), V(0, -.4, 0));
-  part(g, g, new T.BoxGeometry(.4, .5, .18), mat('#1f6b4c'), V(0, -.1, 0), V(.7, 0, 0)); },
-station(g, c) { part(g, g, new T.CylinderGeometry(.6, .62, .62, 56), mat(c, { roughness: .95 }), V(0, 0, 0), null, { tint: 1 });
-  part(g, g, new T.CylinderGeometry(.6, .6, .07, 56), mat('#0c0c10', { roughness: .15, metalness: .4 }), V(0, .345, 0), V(0, .45, 0));
-  part(g, g, new T.TorusGeometry(.5, .02, 10, 64), mat('#7b5cff', { emissive: '#8f73ff', emissiveIntensity: 2 }), V(0, .385, 0), V(0, .5, 0), { rot: [Math.PI / 2, 0, 0] });
-  part(g, g, new T.CylinderGeometry(.4, .3, .2, 32), mat('#222', { roughness: .4, metalness: .5 }), V(0, .15, 0), V(0, .28, 0));
-  part(g, g, new T.CylinderGeometry(.55, .55, .04, 56), mat('#111'), V(0, -.33, 0), V(0, -.3, 0)); },
-bulb(g, c) { part(g, g, new T.SphereGeometry(.48, 40, 28), mat('#fff', { emissive: '#ffd9a0', emissiveIntensity: .9, roughness: .3, transparent: true, opacity: .95 }), V(0, .35, 0), V(0, .45, 0));
-  part(g, g, new T.SphereGeometry(.12, 16, 12), mat('#ffe7b8', { emissive: '#ffcf73', emissiveIntensity: 2 }), V(0, .3, 0), V(0, .2, 0));
-  part(g, g, new T.CylinderGeometry(.3, .22, .35, 32), mat(c, { roughness: .4 }), V(0, -.12, 0), null, { tint: 1 });
-  const th = new T.Group(); th.position.set(0, -.45, 0); th.userData.base = th.position.clone(); th.userData.ex = V(0, -.35, 0); g.add(th);
-  for (let i = 0; i < 4; i++) part(g, th, new T.TorusGeometry(.17, .03, 8, 24), mat('#c9ced1', { metalness: .9, roughness: .3 }), V(0, .1 - i * .07, 0), null, { rot: [Math.PI / 2, 0, 0] });
-  part(g, th, new T.CylinderGeometry(.17, .08, .15, 24), mat('#c9ced1', { metalness: .9 }), V(0, -.15, 0)); },
-plug(g, c) { part(g, g, rbox(.8, .8, .38, .18), mat(c, { roughness: .35 }), V(0, 0, 0), null, { tint: 1 });
-  part(g, g, new T.CylinderGeometry(.3, .3, .04, 40), mat('#e4e7e6', { roughness: .4 }), V(0, 0, .2), V(0, 0, .35), { rot: [Math.PI / 2, 0, 0] });
-  [-.1, .1].forEach(x => part(g, g, new T.CylinderGeometry(.04, .04, .05, 12), mat('#111'), V(x, 0, .215), V(0, 0, .36), { rot: [Math.PI / 2, 0, 0] }));
-  part(g, g, new T.SphereGeometry(.03, 10, 8), mat('#22e09a', { emissive: '#22e09a', emissiveIntensity: 2 }), V(.3, .3, .19), V(0, 0, .1)); },
-watchband(g, c) { part(g, g, rbox(.66, .8, .22, .18), mat('#c4cacd', { metalness: .85, roughness: .25 }), V(0, 0, 0), V(0, 0, .3));
-  part(g, g, rbox(.58, .72, .02, .15), mat('#050708', { roughness: .05 }), V(0, 0, .115), V(0, 0, .38));
-  part(g, g, new T.PlaneGeometry(.4, .4), new T.MeshStandardMaterial({ color: '#0f8a5f', emissive: '#0f8a5f', emissiveIntensity: .6 }), V(0, 0, .127), V(0, 0, .39));
-  part(g, g, new T.CylinderGeometry(.05, .05, .08, 16), mat('#c4cacd', { metalness: .9 }), V(.36, .12, 0), V(0, 0, .3), { rot: [0, 0, Math.PI / 2] });
-  [1, -1].forEach(s => part(g, g, rbox(.5, .85, .06, .12), mat(c, { roughness: .95 }), V(0, s * .78, -.05), V(0, s * .2, -.1), { rot: [s * -.35, 0, 0], tint: 1 })); },
-mouse(g, c) { part(g, g, new T.SphereGeometry(.5, 40, 28, 0, Math.PI * 2, 0, Math.PI / 2), mat(c, { roughness: .35 }), V(0, 0, 0), V(0, .35, 0), { sc: [.85, .55, 1.35], tint: 1 });
-  part(g, g, new T.CylinderGeometry(.43, .43, .06, 40), mat('#16191a'), V(0, -.02, 0), null, { sc: [1, 1, 1.55] });
-  part(g, g, new T.CylinderGeometry(.06, .06, .05, 20), mat('#0f8a5f', { metalness: .3 }), V(0, .24, -.35), V(0, .55, 0), { rot: [0, 0, Math.PI / 2] });
-  part(g, g, new T.BoxGeometry(.3, .04, .5), mat('#1f6b4c'), V(0, .05, 0), V(0, .18, 0)); }
-};
-function build(type, color) {
-  const g = new T.Group(); (B[type] || B.phone)(g, color); g.userData.type = type;
-  const box = new T.Box3().setFromObject(g), sz = box.getSize(V(0, 0, 0)), ct = box.getCenter(V(0, 0, 0)), s = 1.7 / Math.max(sz.x, sz.y, sz.z);
-  const w = new T.Group(); g.position.copy(ct).multiplyScalar(-1); w.add(g); w.scale.setScalar(s); w.userData.inner = g; w.userData.ex = 0; w.userData.exT = 0; return w;
-}
-function explode(w, k) { w.userData.inner.traverse(o => { if (o.userData.ex && o.userData.base) o.position.copy(o.userData.base).addScaledVector(o.userData.ex, k); }); }
-const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
-function stepExplode(w, dt) { const u = w.userData; if (Math.abs(u.exT - u.ex) > .001) { u.ex += (u.exT - u.ex) * Math.min(1, dt * (S.rm ? 20 : 5)); explode(w, ease(u.ex)); } }
-function lights(sc, shadow, q) {
-  sc.add(new T.HemisphereLight('#ffffff', '#bcd3c8', .75)); const d = new T.DirectionalLight('#ffffff', 1.25); d.position.set(3, 6, 5);
-  if (shadow) { d.castShadow = true; d.shadow.mapSize.set(q, q); d.shadow.camera.left = -7; d.shadow.camera.right = 7; d.shadow.camera.top = 7; d.shadow.camera.bottom = -7; d.shadow.bias = -.0005; d.shadow.radius = 4; } sc.add(d);
-  const r = new T.DirectionalLight('#c8ffe6', .55); r.position.set(-5, 2, -3); sc.add(r); return d;
-}
-function mkRenderer(cv, alpha = true) {
-  const r = new T.WebGLRenderer({ canvas: cv, antialias: !isMob || devicePixelRatio < 2, alpha, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(devicePixelRatio, isMob ? 1.5 : 2)); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; return r;
-}
-// жесты: перетаскивание, щипок, тап, колесо
-function Gest(el, o) {
-  const pts = new Map(); let sx = 0, sy = 0, st = 0, moved = false, pinch = 0; const all = () => [...pts.values()];
-  el.addEventListener('pointerdown', e => { if (el.setPointerCapture) el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) { sx = e.clientX; sy = e.clientY; st = performance.now(); moved = false; o.down && o.down(e); } else if (pts.size === 2) { const [a, b] = all(); pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
-  el.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) { o.hover && o.hover(e); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (pts.size === 2) { const [a, b] = all(); const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) o.zoom && o.zoom(pinch / d); pinch = d; moved = true; return; }
-    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 6) moved = true; o.drag && o.drag(dx, dy, e); });
-  const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size === 0) { if (!moved && performance.now() - st < 450 && e.type === 'pointerup') o.tap && o.tap(e); o.up && o.up(e); } pinch = 0; };
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-  if (o.wheel) el.addEventListener('wheel', e => { if (o.wheel(e)) e.preventDefault(); }, { passive: false });
-}
-function ndc(e, el) { const r = el.getBoundingClientRect(); return new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); }
-function pickRoot(hit, list) { let o = hit; while (o && !list.includes(o)) o = o.parent; return o; }
-// анимация крутится, только пока сцена видна на экране
-function visLoop(el, fn) {
-  let on = false, raf = 0, last = performance.now();
-  const io = new IntersectionObserver(es => { on = es[0].isIntersecting; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }, { rootMargin: '100px' }); io.observe(el);
-  function tick(now) { if (!on || document.hidden) { raf = 0; return; } const dt = Math.min(.05, (now - last) / 1000); last = now; fn(dt, now / 1000); raf = requestAnimationFrame(tick); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && on && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } });
-}
-
-/* ================= ПЕРВЫЙ ЭКРАН: 3D-ВИТРИНА ================= */
-// сама витрина — в assets/gl3d.js (модуль, three.js 0.187, реалистичные модели); здесь — только её категории и связь с ней.
-// Категории четырёх «остановок» при прокрутке (сцены 1–4 с текстом) — в том же порядке, что первые вещи в gl3d.js
+// категории четырёх «остановок» при прокрутке (сцены 1–4 с текстом) — в том же порядке, что первые вещи на витрине в gl3d.js
 const HERO_CATS = ['Чехлы и стёкла', 'Наушники', 'Колонки', 'Зарядки и кабели'];
 const HERO = {};
-
-/* ================= 3D-КОМНАТА «СТАНЦИЯ С АЛИСОЙ» ================= */
+// комната: Станция из каталога и режимы света (кнопки под комнатой; сам свет — в gl3d.js, в том же порядке)
 const STATION = byId[SHOP.station] || P.find(p => /яндекс/i.test(p.brand || '')) || null;
-const ROOM = {};
-const MODES = { day: { amb: ['#ffffff', .85], sun: ['#fff4e0', 1.3], bulb: ['#fff1d6', .4], tv: .3 }, eve: { amb: ['#ffd2a1', .35], sun: ['#ff9c5a', .35], bulb: ['#ffb35c', 1.6], tv: .4 }, cinema: { amb: ['#5b6cff', .12], sun: ['#3040a0', .1], bulb: ['#4a5bff', .35], tv: 1.6 }, em: { amb: ['#7dffc9', .3], sun: ['#0f8a5f', .25], bulb: ['#22e09a', 1.7], tv: .6 }, off: { amb: ['#8fa0c8', .06], sun: ['#203050', .05], bulb: ['#ffb35c', 0], tv: .05 } };
-function initRoom() {
-  const cv = $('#roomCv'), R = mkRenderer(cv, false), sc = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .1, 60); sc.background = new T.Color('#1b2420');
-  const amb = new T.HemisphereLight('#ffffff', '#7a6a58', .8); sc.add(amb);
-  const sun = new T.DirectionalLight('#fff4e0', 1.3); sun.position.set(5, 6, 3); sun.castShadow = true; sun.shadow.mapSize.set(isMob ? 1024 : 2048, isMob ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); sun.shadow.bias = -.0005; sc.add(sun);
-  const M = (c, o) => mat(c, Object.assign({ roughness: .85 }, o || {}));
-  const box = (w, h, d, c, x, y, z, o) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c, o)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; sc.add(m); return m; };
-  box(9, .1, 7, '#c9b79c', 0, -.05, 0);
-  box(9, 3.4, .1, '#eef0ec', 0, 1.7, -3.05); box(.1, 3.4, 7, '#e4e8e3', -4.5, 1.7, 0); box(.1, 3.4, 7, '#e9ece8', 4.5, 1.7, 0);
-  const rug = new T.Mesh(new T.CylinderGeometry(1.9, 1.9, .02, 64), M('#9db7a4')); rug.position.set(0, .01, -.2); rug.receiveShadow = true; sc.add(rug);
-  const win = new T.Mesh(new T.PlaneGeometry(2.4, 1.8), new T.MeshBasicMaterial({ color: '#cfe9ff' })); win.position.set(4.44, 1.8, -.6); win.rotation.y = -Math.PI / 2; sc.add(win);
-  const sofa = new T.Group(); sc.add(sofa);
-  [[2.6, .45, 1, 0, .32, 0], [2.6, .8, .25, 0, .7, -.4], [.25, .6, 1, -1.2, .55, 0], [.25, .6, 1, 1.2, .55, 0]].forEach(a => { const m = new T.Mesh(rbox(a[0], a[1], a[2], .12), M('#5d6b66')); m.position.set(a[3], a[4], a[5]); m.castShadow = m.receiveShadow = true; sofa.add(m); });
-  [-.6, .6].forEach(x => { const c = new T.Mesh(rbox(1.1, .18, .85, .08), M('#6f7d77')); c.position.set(x, .62, .08); c.castShadow = true; sofa.add(c); });
-  sofa.position.set(-3.6, 0, -.2); sofa.rotation.y = Math.PI / 2;
-  box(2.8, .5, .55, '#2a2f2d', 0, .25, -2.7, { roughness: .5 }); box(2.7, .03, .5, '#b8a68a', 0, .51, -2.7);
-  const tvG = new T.Group(); sc.add(tvG); const tvb = new T.Mesh(rbox(2.5, 1.45, .06, .03), M('#0b0d0c', { roughness: .3, metalness: .5 })); tvb.castShadow = true; tvG.add(tvb);
-  const tvc = document.createElement('canvas'); tvc.width = 512; tvc.height = 288; const tvx = tvc.getContext('2d'); const tvT = new T.CanvasTexture(tvc); tvT.encoding = T.sRGBEncoding;
-  const scr = new T.Mesh(new T.PlaneGeometry(2.4, 1.35), new T.MeshBasicMaterial({ map: tvT })); scr.position.z = .032; tvG.add(scr); tvG.position.set(0, 1.75, -2.97);
-  const dev = []; const addDev = (obj, kind) => { obj.userData.dev = { kind }; dev.push(obj); return obj; };
-  const st = build('station', COL.graphite); st.scale.multiplyScalar(.3); st.position.set(.95, .68, -2.62); sc.add(st); addDev(st, 'speaker');
-  // столик с зарядкой и телефоном — просто обстановка
-  const tbl = new T.Group(); sc.add(tbl); const tt = new T.Mesh(new T.CylinderGeometry(.42, .42, .04, 40), M('#b8a68a')); tt.position.y = .58; tt.castShadow = tt.receiveShadow = true; tbl.add(tt); const tlg = new T.Mesh(new T.CylinderGeometry(.04, .04, .56, 12), M('#2a2f2d')); tlg.position.y = .29; tbl.add(tlg); const tf = new T.Mesh(new T.CylinderGeometry(.25, .25, .03, 30), M('#2a2f2d')); tf.position.y = .015; tbl.add(tf); tbl.position.set(-3.6, 0, -1.9);
-  const ch = build('charger', COL.white); ch.scale.multiplyScalar(.28); ch.position.set(-3.6, .63, -1.9); sc.add(ch);
-  const ph = build('phone', COL.emerald); ph.scale.multiplyScalar(.2); ph.rotation.x = -Math.PI / 2; ph.position.set(-3.6, .67, -1.9); sc.add(ph);
-  const lamp = new T.Group(); sc.add(lamp); const lp = new T.Mesh(new T.CylinderGeometry(.02, .02, 1.7, 10), M('#2a2f2d', { metalness: .6 })); lp.position.y = .85; lamp.add(lp); const lb = new T.Mesh(new T.CylinderGeometry(.22, .25, .04, 30), M('#2a2f2d')); lb.position.y = .02; lamp.add(lb);
-  const shade = new T.Mesh(new T.CylinderGeometry(.22, .34, .4, 32, 1, true), M('#f3efe6', { side: T.DoubleSide, emissive: '#ffd9a0', emissiveIntensity: .2 })); shade.position.y = 1.8; lamp.add(shade);
-  const lbulb = new T.Mesh(new T.SphereGeometry(.09, 16, 12), mat('#fff', { emissive: '#ffd9a0', emissiveIntensity: 2 })); lbulb.position.y = 1.72; lamp.add(lbulb); lamp.position.set(3.6, 0, -2.3); addDev(lamp, 'light');
-  const pl1 = new T.PointLight('#ffd9a0', 1, 7, 2); pl1.position.set(3.6, 1.6, -2.3); pl1.castShadow = !isMob; sc.add(pl1);
-  const pend = new T.Group(); sc.add(pend); const cord = new T.Mesh(new T.CylinderGeometry(.008, .008, .8, 6), M('#222')); cord.position.y = .55; pend.add(cord);
-  const pb = build('bulb', COL.white); pb.scale.multiplyScalar(.28); pb.rotation.z = Math.PI; pend.add(pb); pend.position.set(0, 2.45, 0); addDev(pend, 'light');
-  const pl2 = new T.PointLight('#ffd9a0', 1, 9, 2); pl2.position.set(0, 2.2, 0); sc.add(pl2);
-  [[2.2, .42], [-2.1, .42]].forEach(([x, y]) => { const p = build('plug', COL.white); p.scale.multiplyScalar(.16); p.position.set(x, y, -2.96); sc.add(p); addDev(p, 'plug'); });
-  const pot = new T.Mesh(new T.CylinderGeometry(.22, .17, .4, 24), M('#e7e2d8')); pot.position.set(3.7, .2, 1.6); pot.castShadow = true; sc.add(pot);
-  for (let i = 0; i < 7; i++) { const lf = new T.Mesh(new T.SphereGeometry(.18, 12, 8), M('#2f7a52')); const a = i / 7 * 6.28; lf.scale.set(.6, 1.6, .25); lf.position.set(3.7 + Math.cos(a) * .18, .75 + (i % 3) * .1, 1.6 + Math.sin(a) * .18); lf.rotation.set(Math.sin(a) * .5, a, Math.cos(a) * .5); lf.castShadow = true; sc.add(lf); }
-  box(1.6, .05, .3, '#b8a68a', -2.4, 1.9, -2.85); ['#0f8a5f', '#c9ced1', '#2b2f31', '#d6c4a2'].forEach((c, i) => box(.08, .3 + i % 2 * .06, .22, c, -2.9 + i * .12, 2.08, -2.85));
-  const hp = build('headphones', COL.graphite); hp.scale.multiplyScalar(.2); hp.position.set(-2, 2.07, -2.85); sc.add(hp);
-  const waves = [0, 1, 2].map(() => { const m = new T.Mesh(new T.TorusGeometry(.2, .012, 8, 64), new T.MeshBasicMaterial({ color: '#8f73ff', transparent: true, opacity: 0 })); m.rotation.x = Math.PI / 2; m.position.set(.95, .85, -2.62); sc.add(m); return m; });
-  addDev(tvG, 'tv');
-  let ringM = null; st.userData.inner.traverse(o => { if (o.isMesh && o.material.emissiveIntensity === 2) ringM = o; });
-  Object.assign(ROOM, { mode: 'day', tvOn: true });
-  let yaw = 0, pitch = 0, zoom = 1, sel = null, pulse = 0, waveT = -1, bubbleT = 0, aliceI = 0;
-  const curL = { amb: new T.Color('#fff'), ai: .85, sun: new T.Color('#fff4e0'), si: 1.3, bulb: new T.Color('#fff1d6'), bi: .4, tv: .3 };
-  const ray = new T.Raycaster(); const hit = e => { ray.setFromCamera(ndc(e, cv), cam); const h = ray.intersectObjects(dev, true)[0]; return h ? pickRoot(h.object, dev) : null; };
-  Gest(cv, {
-    drag: (dx, dy) => { yaw = Math.max(-.5, Math.min(.5, yaw - dx * .003)); pitch = Math.max(-.15, Math.min(.25, pitch + dy * .002)); }, zoom: k => { zoom = Math.max(.6, Math.min(1.25, zoom * k)); },
-    wheel: e => { if (!e.ctrlKey) return false; zoom = Math.max(.6, Math.min(1.25, zoom * (1 + e.deltaY * .002))); return true; },
-    tap: e => { const o = hit(e); if (!o) { closeR(); return; } const kind = o.userData.dev.kind; sel = o; pulse = 0;
-      if (kind === 'light') { const ks = Object.keys(MODES); setMode(ks[(ks.indexOf(ROOM.mode) + 1) % ks.length]); }
-      if (kind === 'speaker') { waveT = 0; aliceI = (aliceI + 1) % 4; bubbleT = 4; showBubble(); openR(); }
-      if (kind === 'tv' || kind === 'plug') ROOM.tvOn = !ROOM.tvOn; },
-    hover: e => { cv.style.cursor = hit(e) ? 'pointer' : 'grab'; }
-  });
-  function showBubble() { const b = $('#bubble'); b.innerHTML = `<b>${esc(t('alice_n'))}:</b> ${esc(t('alice')[aliceI])}`; b.classList.remove('out'); }
-  ROOM.showBubble = () => { if (bubbleT > 0) showBubble(); };
-  function openR() { if (!STATION) return; ROOM.open = true; renderR(); $('#rPanel').classList.remove('out'); }
-  function closeR() { sel = null; ROOM.open = false; $('#rPanel').classList.add('out'); }
-  $('#rX').onclick = closeR;
-  function renderR() { if (!ROOM.open || !STATION) return; const p = STATION, v = p.v[cur(p)];
-    $('#rName').textContent = title(p); $('#rDesc').textContent = [p.note, catName(p.cat)].filter(Boolean).join(' · ');
-    $('#rPrice').textContent = priceText(p, v); $('#rView').href = '#product-' + p.id; $('#rAdd').textContent = p.v.length > 1 ? t('choose') : t('add'); }
-  ROOM.renderR = renderR;
-  $('#rAdd').onclick = e => { if (!STATION) return; if (STATION.v.length > 1) location.hash = 'product-' + STATION.id; else addCart(STATION.v[0].code, 1, e.currentTarget); };
-  function setMode(m) { ROOM.mode = m; $$('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); if (m === 'cinema') ROOM.tvOn = true; }
-  ROOM.setMode = setMode;
-  $('#modes').onclick = e => { const b = e.target.closest('button'); if (b) { setMode(b.dataset.m); sel = pend; pulse = 0; } };
-  function drawTV(time) { const x = tvx, w = 512, h = 288; if (!ROOM.tvOn) { x.fillStyle = '#050606'; x.fillRect(0, 0, w, h); tvT.needsUpdate = true; return; }
-    const g = x.createLinearGradient(0, 0, w, h); const m = ROOM.mode; g.addColorStop(0, m === 'cinema' ? '#1a1f5a' : '#0b3d2e'); g.addColorStop(1, m === 'cinema' ? '#06081c' : '#062018'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 5; i++) { x.fillStyle = `rgba(255,255,255,${.05 + i * .02})`; x.beginPath(); x.arc((time * 30 * (i + 1) + i * 120) % (w + 200) - 100, h * .6 + Math.sin(time + i) * 30, 40 + i * 14, 0, 7); x.fill(); }
-    x.fillStyle = '#fff'; x.font = '600 34px Unbounded,Manrope,sans-serif'; x.fillText(SHOP.name, 28, 64); x.font = '500 18px Manrope,sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText(m === 'cinema' ? '▶  Cinema' : 'Smart Home', 30, 96); tvT.needsUpdate = true; }
-  drawTV(0);
-  function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-  new ResizeObserver(size).observe(cv); size();
-  const look = V(0, 1.1, -1), tmpC = new T.Color(); let tvAcc = 0;
-  visLoop(cv, (dt, time) => {
-    const asp = cam.aspect, d = (asp < 1 ? 9.2 : 6.4) * zoom;
-    cam.position.set(Math.sin(yaw) * d, 1.7 + pitch * 6 + (asp < 1 ? .8 : 0), -1 + Math.cos(yaw) * d); cam.lookAt(look);
-    const M0 = MODES[ROOM.mode], k = S.rm ? 1 : Math.min(1, dt * 2.5);
-    curL.amb.lerp(tmpC.set(M0.amb[0]), k); curL.ai += (M0.amb[1] - curL.ai) * k; curL.sun.lerp(tmpC.set(M0.sun[0]), k); curL.si += (M0.sun[1] - curL.si) * k; curL.bulb.lerp(tmpC.set(M0.bulb[0]), k); curL.bi += (M0.bulb[1] - curL.bi) * k; curL.tv += ((ROOM.tvOn ? M0.tv : 0) - curL.tv) * k;
-    amb.color.copy(curL.amb); amb.intensity = curL.ai; sun.color.copy(curL.sun); sun.intensity = curL.si;
-    [pl1, pl2].forEach(l => { l.color.copy(curL.bulb); l.intensity = curL.bi * 1.6; });
-    lbulb.material.emissive.copy(curL.bulb); lbulb.material.emissiveIntensity = curL.bi * 2; shade.material.emissive.copy(curL.bulb); shade.material.emissiveIntensity = curL.bi * .5;
-    pb.traverse(o => { if (o.isMesh && o.material.emissive && o.material.emissiveIntensity > .5) o.material.emissive.copy(curL.bulb); });
-    sc.background.copy(curL.amb).multiplyScalar(.12 + curL.ai * .1);
-    scr.material.color.setScalar(Math.max(.05, Math.min(1, curL.tv)));
-    tvAcc += dt; if (tvAcc > .1 && !S.rm) { tvAcc = 0; drawTV(time); } else if (S.rm && tvAcc > 1) { tvAcc = 0; drawTV(0); }
-    if (waveT >= 0) { waveT += dt; waves.forEach((w, i) => { const tt2 = (waveT - i * .25) % 1.2; const on = waveT < 3.6 && waveT - i * .25 > 0; w.material.opacity = on ? (1 - tt2 / 1.2) * .9 : 0; const s = 1 + tt2 * 4; w.scale.set(s, s, s); }); if (waveT > 3.8) { waveT = -1; waves.forEach(w => { w.material.opacity = 0; }); } }
-    if (ringM) ringM.material.emissiveIntensity = 2 + (waveT >= 0 ? Math.sin(time * 12) * 1.2 : Math.sin(time * 2) * .3);
-    if (bubbleT > 0) { bubbleT -= dt; const p = V(.95, 1.05, -2.62).project(cam); const b = $('#bubble'); b.style.left = ((p.x + 1) / 2 * cv.clientWidth + 12) + 'px'; b.style.top = ((1 - p.y) / 2 * cv.clientHeight - 60) + 'px'; if (bubbleT <= 0) b.classList.add('out'); }
-    dev.forEach(o => { const on = o === sel; const tgt = on ? 1 + Math.sin(pulse * 6) * .04 + .04 : 1; const bs = o.userData.bs || (o.userData.bs = o.scale.x); const cs = o.scale.x / bs; const ns = cs + (tgt - cs) * Math.min(1, dt * 8); o.scale.setScalar(bs * ns); }); pulse += dt;
-    R.render(sc, cam);
-  });
-}
+const ROOM = { mode: 'day' };
+const MODE_KEYS = ['day', 'eve', 'cinema', 'em', 'off'];
 
 /* ================= КАРТОЧКИ ================= */
 function varsHtml(p, sel, big) {
@@ -491,7 +280,7 @@ function renderStatic() {
   $('#s5p').textContent = t('s5_p').replace('{n}', itemsTxt(P.length));
   renderFeat();
   $('#rail').innerHTML = P.filter(p => NEW.has(p.id)).sort((a, b) => b._n - a._n).map(card).join('');
-  $('#modes').innerHTML = Object.keys(MODES).map(m => `<button data-m="${m}" class="${(ROOM.mode || 'day') === m ? 'on' : ''}">${esc(t('m_' + m))}</button>`).join('');
+  $('#modes').innerHTML = MODE_KEYS.map(m => `<button data-m="${m}" class="${(ROOM.mode || 'day') === m ? 'on' : ''}">${esc(t('m_' + m))}</button>`).join('');
   $('#fCats').innerHTML = CATS_USED.map(c => `<a href="#catalog" data-cat="${esc(c)}">${esc(catName(c))}</a>`).join('');
   $('#brandBig').innerHTML = t('brand_big').replace('{name}', esc(SHOP.name));
   $('#fAddr').textContent = SHOP.address; $('#fPhone').textContent = SHOP.phone;
@@ -712,15 +501,13 @@ function heroFallback() {
   $$('#stages .stage').forEach(el => el.classList.toggle('out', el.dataset.s !== '0'));
   HERO.select = null; $('#selPanel').classList.add('out');
 }
+// 3D совсем не запустилось (нет WebGL или не загрузился модуль): короткий первый экран, комнату прячем
+function no3D() { heroFallback(); $('#smart-home').hidden = true; }
 // всё, что нужно 3D-модулю (assets/gl3d.js)
-window.GL = { SHOP, S, t, $, $$, isMob, esc, catName, itemsTxt, countIn, title, priceText, cur, addCart, STATION, HERO, ROOM, heroFallback };
+window.GL = { SHOP, S, t, $, $$, isMob, esc, catName, itemsTxt, countIn, title, priceText, cur, addCart, STATION, HERO, ROOM, heroFallback, no3D };
 function boot() {
   setRM(S.rm); progBar(20); updateBadge();
-  if (!webgl) heroFallback();   // витрину запускает assets/gl3d.js; если он не загрузится — тоже heroFallback()
-  if (has3D) {
-    const rio = new IntersectionObserver(es => { if (es[0].isIntersecting) { rio.disconnect(); try { initRoom(); ROOM.setMode('day'); } catch (err) { console.error(err); } } }, { rootMargin: '400px' });
-    rio.observe($('#roomCv'));
-  } else $('#smart-home').hidden = true;   // без WebGL комнату прячем
+  if (!webgl) no3D();   // витрину и комнату запускает assets/gl3d.js; если он не загрузится — тоже no3D()
   progBar(100); applyI18n(); setTimeout(() => $('#loader').classList.add('done'), 250);
 }
 boot();
