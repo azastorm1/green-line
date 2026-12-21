@@ -708,12 +708,12 @@ function heroFallback() {
   if (!$('#heroCv')) return;
   $('#hero').style.height = 'auto'; $('#hero .stick').style.position = 'relative';
   $('#heroCv').replaceWith(Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;background:radial-gradient(circle at 70% 40%,#bfe8d6,transparent 60%)' }));
-  $('.prog,.ctl,.hint').forEach(e => { e.hidden = true; });
-  $('#stages .stage').forEach(el => el.classList.toggle('out', el.dataset.s !== '0'));
+  $$('.prog,.ctl,.hint').forEach(e => { e.hidden = true; });
+  $$('#stages .stage').forEach(el => el.classList.toggle('out', el.dataset.s !== '0'));
   HERO.select = null; $('#selPanel').classList.add('out');
 }
 // всё, что нужно 3D-модулю (assets/gl3d.js)
-window.GL = { SHOP, S, t, $, $, isMob, esc, catName, itemsTxt, countIn, title, priceText, cur, addCart, STATION, HERO, ROOM, heroFallback };
+window.GL = { SHOP, S, t, $, $$, isMob, esc, catName, itemsTxt, countIn, title, priceText, cur, addCart, STATION, HERO, ROOM, heroFallback };
 function boot() {
   setRM(S.rm); progBar(20); updateBadge();
   if (!webgl) heroFallback();   // витрину запускает assets/gl3d.js; если он не загрузится — тоже heroFallback()

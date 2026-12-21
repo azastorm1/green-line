@@ -183,8 +183,8 @@ function buildBuds(gltf) {
 // at — место подиума, h/r — высота и радиус подиума, size — размер вещи, ry — разворот
 const HERO_OBJ = [
   { key: 'phone', cat: 'Чехлы и стёкла', at: [-0.3, 0.9], h: 0.75, r: 0.78, size: 1.75, ry: -0.3 },
-  { key: 'over', cat: 'Наушники', at: [-3.3, -1.2], h: 1.35, r: 0.98, size: 1.75, ry: 0.55 },
-  { key: 'speaker', cat: 'Колонки', at: [2.4, -0.8], h: 1.05, r: 0.85, size: 1.3, ry: -0.25 },
+  { key: 'over', cat: 'Наушники', at: [2.7, -1.1], h: 1.35, r: 0.98, size: 1.75, ry: -0.35 },
+  { key: 'speaker', cat: 'Колонки', at: [-3.2, -1.0], h: 1.05, r: 0.85, size: 1.3, ry: 0.3 },
   { key: 'charger', cat: 'Зарядки и кабели', at: [4.2, 1.4], h: 0.5, r: 0.85, size: 1.45, ry: -0.5 },
   { key: 'buds', cat: 'Наушники', at: [1.45, 2.5], h: 0.3, r: 0.58, size: 0.78, ry: -0.45 },
   { key: 'mouse', cat: 'Мыши и клавиатуры', at: [-2.0, 2.3], h: 0.26, r: 0.66, size: 1.05, ry: 0.7 },
@@ -213,11 +213,11 @@ function podMats() {
     const bump = stoneTex(); bump.colorSpace = THREE.NoColorSpace; bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(6, 2);
     POD.side = new THREE.MeshPhysicalMaterial({ roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35, bumpMap: bump, bumpScale: 0.4 });
     POD.top = new THREE.MeshPhysicalMaterial({ roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-    POD.ring = new THREE.MeshPhysicalMaterial({ color: 0xc9ced1, metalness: 1, roughness: 0.3 });
+    POD.ring = new THREE.MeshPhysicalMaterial({ color: 0x5d6663, metalness: 1, roughness: 0.55 });
   }
   const dark = darkQ.matches;
-  POD.side.color.set(dark ? 0x1c2522 : 0xe9ecea);
-  POD.top.color.set(dark ? 0x121916 : 0xdfe4e1);
+  POD.side.color.set(dark ? 0x232d2a : 0xd5dbd8);
+  POD.top.color.set(dark ? 0x121916 : 0xcfd6d2);
   return POD;
 }
 function podium(r, h) {
@@ -235,7 +235,7 @@ function podium(r, h) {
 const FLOOR = -1.35;
 function initHero() {
   const cv = $('#heroCv'), R = mkRenderer(cv), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  sc.environment = envFor(R); sc.environmentIntensity = 0.85;
+  sc.environment = envFor(R); sc.environmentIntensity = 1;
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 9, 6);
   key.castShadow = true; key.shadow.mapSize.set(isMob ? 2048 : 4096, isMob ? 2048 : 4096);
   Object.assign(key.shadow.camera, { left: -8.5, right: 8.5, top: 8.5, bottom: -8.5, near: 1, far: 30 });
@@ -272,10 +272,10 @@ function initHero() {
   load('powerbank.glb').then((g) => { const pb = g.scene; pb.rotation.y = PI; place(idx('power'), pb); }).catch((e) => console.warn('powerbank', e));
 
   // ключевые кадры камеры: общий план → 4 вещи → общий план сверху
-  const K = [{ p: V(0, 1.9, 12.5), t: V(0, -0.35, 0) }];
+  const K = [{ p: V(0.6, 2.1, 13), t: V(0.6, -0.4, 0) }];
   [0, 1, 2, 3].forEach((i) => {
     const d = HERO_OBJ[i], c = V(d.at[0], FLOOR + d.h + d.size * 0.45, d.at[1]), k = d.size / 1.6;
-    K.push({ p: c.clone().add(V(0.75 * k, 0.6 * k, 3.4 * k)), t: c, focus: i });
+    K.push({ p: c.clone().add(V(1.1 * k, 0.9 * k, 5.4 * k)), t: c, focus: i });
   });
   K.push({ p: V(-1, 5, 11.5), t: V(0, -0.9, 0) });
 
@@ -309,7 +309,7 @@ function initHero() {
     const hold = (x) => { const a = 0.22; return x < a ? 0 : x > 1 - a ? 1 : ease((x - a) / (1 - 2 * a)); }; const k = hold(lt);
     tp.copy(K[i].p).lerp(K[i + 1].p, k); tt.copy(K[i].t).lerp(K[i + 1].t, k);
     const port = cv.clientWidth < 760, wide = cv.clientWidth > 1000, s = Math.round(f);
-    shift.set(0, 0, 0); if (port) shift.y = -0.75; else if (wide && s > 0 && s < n) shift.x = -1.0; else if (s === 0) shift.x = -1.8;
+    shift.set(0, 0, 0); if (port) shift.y = -0.75; else if (wide && s > 0 && s < n) shift.x = -1.0; else if (s === 0) shift.x = wide ? -2.6 : -1.8;
     if (port && s === 0) { tp.z += 5; shift.y = -1.3; }
     tt.add(shift);
     off.copy(tp).sub(tt).multiplyScalar(zoom);
@@ -323,14 +323,20 @@ function initHero() {
       const u = o.userData, it = u.item; if (!it) return;
       if (u.appear < 1) { u.appear = Math.min(1, u.appear + dt * 1.6); it.scale.setScalar(Math.max(0.001, easeBack(u.appear))); }
       // выбранная или «в фокусе» вещь чуть приподнимается; кейс AirPods открывается
-      const focus = o === sel || (K[s] && K[s].focus === j && Math.abs(f - s) < 0.3);
+      const onStop = !!(K[s] && K[s].focus === j && Math.abs(f - s) < 0.3), focus = o === sel || onStop;
       u.lift += ((focus ? 1 : 0) - u.lift) * Math.min(1, dt * 4);
       it.position.y = u.lift * 0.12 + (S.rm ? 0 : Math.sin(time * 1.1 + u.ph) * 0.012 * u.lift);
       u.sh.material.opacity = 0.55 * (1 - u.lift * 0.45);
       const pose = it.children[0].userData.pose;
       if (pose) { u.open += ((focus ? 1 : 0) - u.open) * Math.min(1, dt * (S.rm ? 20 : 1.4)); pose(u.open); }
+      if (drag === o) u.manual = true; else if (!onStop) u.manual = false;
       if (u.spin > 0) { u.turn.rotation.y += dt * 6 * u.spin; u.spin = Math.max(0, u.spin - dt * 1.2); }
-      else if (!S.rm && drag !== o) u.turn.rotation.y += dt * 0.15;
+      else if (onStop && !u.manual && drag !== o) {
+        // на «остановке» вещь разворачивается к зрителю лицом и чуть покачивается
+        const want = u.d.ry + (S.rm ? 0 : Math.sin(time * 0.6) * 0.22);
+        const dif = ((want - u.turn.rotation.y + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
+        u.turn.rotation.y += dif * Math.min(1, dt * 2.5);
+      } else if (!S.rm && drag !== o) u.turn.rotation.y += dt * 0.15;
     });
     ring.rotation.z += dt * 0.05;
     R.render(sc, cam);
