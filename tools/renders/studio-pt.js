@@ -280,6 +280,20 @@ window.renderScene = async (name, preview = false, opts = {}) => {
     shadow[i] = Math.min(1, Math.max(0, (v - floor0) / (1 - floor0)));
   }
 
+  // белые и светлые предметы: при общей экспозиции их освещённые грани упираются в 1 и сливаются в плоское белое.
+  // Берём «типичный» пиксель предмета (перцентиль aeQ по яркости) и, если он ярче aeMax,
+  // убавляем экспозицию только для этой картинки (не ниже aeFloor от обычной). Тёмные и цветные предметы не меняются
+  let expo = o.exposure;
+  if (o.autoExposure !== false) {
+    const P0 = Cd || C, pk = [];
+    for (let i = 0; i < N; i++) if (C[i * 4 + 3] > 0.9) pk.push(lum(P0[i * 4], P0[i * 4 + 1], P0[i * 4 + 2]));
+    if (pk.length > 100) {
+      pk.sort((a, b) => a - b);
+      const q = pk[Math.floor(pk.length * (o.aeQ ?? 0.7))] * expo, lim = o.aeMax ?? 0.8;
+      if (q > lim) expo = Math.max(expo * (o.aeFloor ?? 0.55), expo * lim / q);
+    }
+  }
+
   const out = document.createElement('canvas');
   out.width = W; out.height = H;
   const g = out.getContext('2d');
@@ -293,7 +307,7 @@ window.renderScene = async (name, preview = false, opts = {}) => {
       const a = ca + (1 - ca) * sa;
       if (a <= 0.002) continue;
       if (ca > 1e-4) {
-        col[0] = P[i * 4] * o.exposure; col[1] = P[i * 4 + 1] * o.exposure; col[2] = P[i * 4 + 2] * o.exposure;
+        col[0] = P[i * 4] * expo; col[1] = P[i * 4 + 1] * expo; col[2] = P[i * 4 + 2] * expo;
         neutral(col);
       } else { col[0] = col[1] = col[2] = 0; }
       // предмет (доля ca) поверх чёрной тени: итоговый цвет = цвет предмета · ca / a
@@ -311,7 +325,7 @@ window.renderScene = async (name, preview = false, opts = {}) => {
     if (m.geometry) m.geometry.dispose();
     if (m.material) [].concat(m.material).forEach((x) => x.dispose());
   });
-  console.log(name, W + 'x' + H, 'setup ' + Math.round(times.setup), JSON.stringify(stats));
+  console.log(name, W + 'x' + H, 'setup ' + Math.round(times.setup), 'exposure ' + expo.toFixed(2), JSON.stringify(stats));
   return url;
 };
 window.studioReady = true;
