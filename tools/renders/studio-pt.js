@@ -92,7 +92,9 @@ function prepMaterials(root) {
     if (Array.isArray(m)) return;
     if (m.colorWrite === false || (m.transparent && m.opacity === 0)) { o.visible = false; return; }
     if (m.isMeshBasicMaterial) {
-      const s = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: m.color, emissiveMap: m.map, emissiveIntensity: 1, roughness: 1, transparent: m.transparent, opacity: m.opacity, alphaMap: m.alphaMap, side: m.side });
+      const s = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: m.color, emissiveMap: m.map, emissiveIntensity: 1, roughness: 1, transparent: m.transparent,
+        map: m.transparent ? m.map : null,   // прозрачный фон у светящихся цифр берётся из альфы картинки (цвет остаётся чёрным)
+        opacity: m.opacity, alphaMap: m.alphaMap, side: m.side });
       s.name = m.name; o.material = s; m.dispose();
     } else if (!m.isMeshStandardMaterial) {
       const s = new THREE.MeshStandardMaterial({ color: m.color ?? 0x808080, map: m.map ?? null, roughness: 0.6 });

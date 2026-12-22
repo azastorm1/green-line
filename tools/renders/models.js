@@ -834,7 +834,8 @@ export function clearCase({ phone = 0xd8d9dc, magsafe = false, layout = 'iphone'
     c.add(mesh(new THREE.RingGeometry(1.7, 2.05, 96), ms, 0, my, back + 0.087));
     c.add(mesh(slab(0.34, 1.0, 0.01, 0.17, 0.004), ms, 0, my - 2.7, back + 0.088));
   }
-  c.add(put(s26 ? phoneS26(phone) : phoneBody(phone, layout), 0, 0, 0.1));
+  // телефон чуть отодвинут от задней стенки чехла: без зазора трассировщик лучей «проскакивает» сквозь спинку
+  c.add(put(s26 ? phoneS26(phone) : phoneBody(phone, layout), 0, 0, 0.06));
   return grp(put(c, 0, H / 2 + 0.6, 0, -0.16, 0, 0));
 }
 // трикотажный чехол: полосы с переходом цвета, чёрные борта, металлическая рамка камеры
