@@ -1,4 +1,4 @@
-/* GREEN LINE — новый дизайн магазина (данные и товары — из PRISMA): 3D-витрина, каталог, страница товара, корзина и заказ в Telegram.
+/* GREEN LINE — сайт магазина: 3D-витрина, каталог, страница товара, корзина и заказ в Telegram.
  * Товары берутся из assets/products.js (формат описан в начале того файла), фото — из assets/img/p/.
  * Языки интерфейса: RU / UZ / EN. Названия товаров — как в products.js (по-русски). */
 (function () {
@@ -15,7 +15,7 @@ const SHOP = {
   newCount: 12                          // сколько последних товаров (по номеру артикула) считать новинками
 };
 const MAX_CHIPS = 4;   // у товаров с бо́льшим числом вариантов в карточке — выпадающий список
-const IMG = document.currentScript ? new URL('img/p/', document.currentScript.src).href : '../assets/img/p/';
+const IMG = document.currentScript ? new URL('img/p/', document.currentScript.src).href : 'assets/img/p/';
 
 /* ================= ТЕКСТЫ ================= */
 const I = {
