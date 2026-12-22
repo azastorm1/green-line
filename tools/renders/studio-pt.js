@@ -5,7 +5,9 @@
 //   A — пол с тенью: «матовый» уже предмет; B — пустой пол. Тень = 1 − A / B.
 import * as THREE from 'three/webgpu';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
+import { WebGPUPathTracer, OIDNDenoiser } from 'three-gpu-pathtracer/webgpu';
+import { initUNetFromURL } from 'oidn-webgpu';
+import { texture as texNode } from 'three/tsl';
 import { SCENES } from './scenes.js';
 
 const BASE = 900;   // сторона готовой квадратной картинки, px
@@ -26,6 +28,14 @@ tracer.renderDelay = 0;
 tracer.minSamples = 0;
 tracer.adaptiveFrameBudget = false;
 tracer.maxBounces = 10;
+
+// шумоподавление Open Image Denoise (нейросеть Intel, веса Apache 2.0 в oidn/): по цвету, альбедо и нормалям
+const denoiser = new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: './oidn/rt_hdr_alb_nrm.tza' });
+denoiser.addEventListener('error', (e) => console.error('OIDN', e.error?.message || e.error));
+const blitMat = new THREE.MeshBasicNodeMaterial();
+blitMat.blending = THREE.NoBlending; blitMat.toneMapped = false;
+const blitQuad = new THREE.QuadMesh(blitMat);
+let blitTex = null;
 
 const hdrCache = {};
 const loadHdr = (name) => (hdrCache[name] ??= new HDRLoader().loadAsync(`./hdri/${name}.hdr`).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; return t; }));
@@ -92,7 +102,7 @@ function prepMaterials(root) {
 }
 
 // копим сэмплы, пока каждый пиксель не наберёт spp; видеокарте даём доделать работу между вызовами
-async function accumulate(spp, budget) {
+async function accumulate(spp, budget, label) {
   tracer.maxSamples = spp;
   tracer.frameBudget = budget;
   tracer.reset();
@@ -103,14 +113,25 @@ async function accumulate(spp, budget) {
     if (tracer.complete) break;
     if (performance.now() - t0 > 15 * 60e3) throw new Error('трассировка не сошлась за 15 минут');
   }
+  const c = await tracer.getSampleCountsAsync();
+  stats[label] = { ms: Math.round(performance.now() - t0), msps: +(c.samplesPerSecond / 1e6).toFixed(1), avg: Math.round(c.avg) };
   return performance.now() - t0;
 }
 
+let stats = {};
 const rtCache = {};
 async function readAccumulated(W, H) {
   const key = W + 'x' + H;
   const rt = (rtCache[key] ??= new THREE.RenderTarget(W, H, { type: THREE.FloatType, depthBuffer: false }));
   tracer.renderTo(rt, { output: 'accumulated', resize: false });
+  return new Float32Array(await renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H));
+}
+// результат шумоподавления лежит в текстуре видеокарты — копируем её в свою цель без смешивания и читаем
+async function readDenoised(W, H) {
+  const key = 'd' + W + 'x' + H;
+  const rt = (rtCache[key] ??= new THREE.RenderTarget(W, H, { type: THREE.FloatType, depthBuffer: false }));
+  if (blitTex !== denoiser.texture) { blitTex = denoiser.texture; blitMat.colorNode = texNode(blitTex); blitMat.needsUpdate = true; }
+  renderer.setRenderTarget(rt); blitQuad.render(renderer); renderer.setRenderTarget(null);
   return new Float32Array(await renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H));
 }
 
@@ -163,13 +184,13 @@ window.SCENES = SCENES;
 window.renderScene = async (name, preview = false, opts = {}) => {
   const spec = SCENES[name];
   if (!spec) throw new Error('нет сцены ' + name);
-  const o = { hdri: 'studio_small_09', rot: 0, env: 1, exposure: 1, spp: 512, sppA: 256, sppB: 96, shadow: 0.9, budget: 3e6, blur: 3, ...spec.pt, ...opts };
+  const o = { hdri: 'photo_studio_01', rot: 270, env: 0.45, exposure: 1.1, key: 6, keySize: 2.6, keyPos: [-1.1, 4, 1.5], spp: 512, sppA: 256, sppB: 96, shadow: 0.9, budget: 3e6, blur: 3, denoise: true, ...spec.pt, ...opts };
   const aspect = spec.aspect ?? 1;
   let W = Math.round(BASE * (aspect >= 1 ? aspect : 1)), H = Math.round(BASE / (aspect >= 1 ? 1 : aspect));
   if (preview) { W = Math.round(W / 2); H = Math.round(H / 2); }
   renderer.setSize(W, H);
   tracer.setSize(W, H);
-  const times = {};
+  const times = {}; stats = {};
 
   const scene = new THREE.Scene();
   scene.environment = await loadHdr(o.hdri);
@@ -194,6 +215,15 @@ window.renderScene = async (name, preview = false, opts = {}) => {
   const cam = frame(spec, model, holder, sphere, W, H);
   prepMaterials(model);
 
+  // софтбокс: большой прямоугольный источник сверху спереди-слева — мягкая тень прямо под предметом, как в предметной съёмке
+  if (o.key > 0) {
+    const kl = new THREE.RectAreaLight(0xffffff, o.key, R * o.keySize, R * o.keySize);
+    kl.position.set(sphere.center.x + o.keyPos[0] * R, sphere.center.y + o.keyPos[1] * R, sphere.center.z + o.keyPos[2] * R);
+    kl.lookAt(sphere.center);
+    kl.visibleToCameraRays = false;
+    scene.add(kl);
+  }
+
   // пол: белый матовый; в проходе C камера его не видит
   const floorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(R * 60, R * 60), floorMat);
@@ -206,38 +236,53 @@ window.renderScene = async (name, preview = false, opts = {}) => {
 
   // C — предмет
   floorMat.matte = true; mats.forEach((m) => { m.matte = false; });
+  tracer.setDenoiser(o.denoise ? denoiser : null);
   await tracer.setScene(scene, cam);
   times.setup = performance.now() - t;
-  times.C = await accumulate(o.spp, o.budget);
+  times.C = await accumulate(o.spp, o.budget, 'C');
   const C = await readAccumulated(W, H);
+  const Cd = o.denoise ? await readDenoised(W, H) : null;
+  if (o.debug) window.__dbg = { C, Cd, W, H };
+  tracer.setDenoiser(null);
   // A — пол с тенью
   floorMat.matte = false; mats.forEach((m) => { m.matte = true; });
   tracer.updateMaterials();
-  times.A = await accumulate(o.sppA, o.budget);
+  times.A = await accumulate(o.sppA, o.budget, 'A');
   const A = await readAccumulated(W, H);
   // B — пустой пол
   holder.removeFromParent();
   await tracer.setScene(scene, cam);
-  times.B = await accumulate(o.sppB, o.budget);
+  times.B = await accumulate(o.sppB, o.budget, 'B');
   const B = await readAccumulated(W, H);
   scene.add(holder);
 
-  // сборка: предмет поверх чёрной тени с прозрачностью s
-  const N = W * H, sh = new Float32Array(N), wt = new Float32Array(N);
+  // сборка: предмет поверх чёрной тени с прозрачностью s. Яркость пола в A и B сначала сглаживается,
+  // потом делится — так шум не превращается в серую дымку по всему полу
+  const N = W * H, la = new Float32Array(N), wa = new Float32Array(N), lb = new Float32Array(N), wb = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    const aA = A[i * 4 + 3];
-    if (aA < 0.02) continue;
-    const la = lum(A[i * 4], A[i * 4 + 1], A[i * 4 + 2]) / aA, lb = lum(B[i * 4], B[i * 4 + 1], B[i * 4 + 2]) / Math.max(B[i * 4 + 3], 1e-4);
-    sh[i] = lb > 1e-5 ? Math.min(1, Math.max(0, 1 - la / lb)) : 0;
-    wt[i] = aA;
+    const aA = A[i * 4 + 3], aB = B[i * 4 + 3];
+    if (aA > 0.02) { la[i] = lum(A[i * 4], A[i * 4 + 1], A[i * 4 + 2]); wa[i] = aA; }   // цвет в буфере «прямой», не умножен на альфу
+    if (aB > 0.02) { lb[i] = lum(B[i * 4], B[i * 4 + 1], B[i * 4 + 2]); wb[i] = aB; }
   }
-  const shadow = o.blur > 0 ? weightedBlur(sh, wt, W, H, Math.round(o.blur * (preview ? 0.5 : 1))) : sh;
+  const sc = preview ? 0.5 : 1;
+  // два масштаба: у предмета тень плотная и чёткая — сглаживаем чуть-чуть; вдали слабая и шумная — сильно
+  const LA = weightedBlur(la, wa, W, H, Math.max(1, Math.round(o.blur * sc)));
+  const LAw = weightedBlur(la, wa, W, H, Math.max(2, Math.round(o.blur * 5 * sc)));
+  const LB = weightedBlur(lb, wb, W, H, Math.max(2, Math.round(12 * sc)));   // пустой пол гладкий
+  const shadow = new Float32Array(N), floor0 = 0.012;
+  for (let i = 0; i < N; i++) {
+    if (!(wa[i] > 0 && LB[i] > 1e-6)) continue;
+    const sn = 1 - LA[i] / LB[i], sw = 1 - LAw[i] / LB[i];
+    const t = Math.min(1, Math.max(0, (sw - 0.06) / 0.14)), k = t * t * (3 - 2 * t);
+    const v = sw * (1 - k) + sn * k;
+    shadow[i] = Math.min(1, Math.max(0, (v - floor0) / (1 - floor0)));
+  }
 
   const out = document.createElement('canvas');
   out.width = W; out.height = H;
   const g = out.getContext('2d');
   const img = g.createImageData(W, H);
-  const d = img.data, col = [0, 0, 0];
+  const d = img.data, col = [0, 0, 0], P = Cd || C;   // цвет — после шумоподавления, прозрачность — накопленная
   const fade = (u) => Math.min(1, u / 0.07, (1 - u) / 0.07);   // тень мягко гаснет к краям кадра
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -246,7 +291,7 @@ window.renderScene = async (name, preview = false, opts = {}) => {
       const a = ca + (1 - ca) * sa;
       if (a <= 0.002) continue;
       if (ca > 1e-4) {
-        col[0] = (C[i * 4] / ca) * o.exposure; col[1] = (C[i * 4 + 1] / ca) * o.exposure; col[2] = (C[i * 4 + 2] / ca) * o.exposure;
+        col[0] = P[i * 4] * o.exposure; col[1] = P[i * 4 + 1] * o.exposure; col[2] = P[i * 4 + 2] * o.exposure;
         neutral(col);
       } else { col[0] = col[1] = col[2] = 0; }
       // предмет (доля ca) поверх чёрной тени: итоговый цвет = цвет предмета · ca / a
@@ -264,7 +309,7 @@ window.renderScene = async (name, preview = false, opts = {}) => {
     if (m.geometry) m.geometry.dispose();
     if (m.material) [].concat(m.material).forEach((x) => x.dispose());
   });
-  console.log(name, JSON.stringify(Object.fromEntries(Object.entries(times).map(([k, v]) => [k, Math.round(v)]))));
+  console.log(name, W + 'x' + H, 'setup ' + Math.round(times.setup), JSON.stringify(stats));
   return url;
 };
 window.studioReady = true;
