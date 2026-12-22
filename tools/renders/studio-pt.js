@@ -100,6 +100,8 @@ function prepMaterials(root) {
       const s = new THREE.MeshStandardMaterial({ color: m.color ?? 0x808080, map: m.map ?? null, roughness: 0.6 });
       s.name = m.name; o.material = s; m.dispose();
     }
+    // three.js сам ограничивает ior до 2.333, трассировщик — нет: ior=1000 из модели зарядки делал корпус зеркалом
+    if (o.material.ior > 2.333) o.material.ior = 2.333;
   });
 }
 
