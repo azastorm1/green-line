@@ -4,8 +4,9 @@
 // GPU=1 — рендер на видеокарте (быстрее); по умолчанию — программный SwiftShader, он работает везде
 // PT=1 — трассировка путей на видеокарте (studio-pt.html, WebGPU): реалистичный свет, но минуты на картинку;
 //        PT_OPTS='{"spp":512,"hdri":"studio_small_09"}' — настройки (см. studio-pt.js); OUTDIR=папка — куда класть картинки
+// RESUME=1 — пропускать картинки, которые уже есть в папке вывода (продолжить прерванный расчёт); PAUSE_MS=3000 — пауза между картинками
 import http from 'node:http';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, stat } from 'node:fs/promises';
 import { extname, join, dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
@@ -18,6 +19,8 @@ const PT_OPTS = process.env.PT_OPTS ? JSON.parse(process.env.PT_OPTS) : {};
 const OUT = process.env.OUTDIR ? resolve(process.env.OUTDIR) : PREVIEW ? join(ROOT, 'preview') : resolve(ROOT, '../../assets/img/p');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const only = process.argv.slice(2);
+const RESUME = process.env.RESUME === '1';
+const PAUSE = Number(process.env.PAUSE_MS) || 0;
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.webp': 'image/webp' };
 const SITE3D = resolve(ROOT, '../../assets/3d');   // модели сайта (витрина) доступны студии по адресу /site3d/…
@@ -57,18 +60,22 @@ try {
   if (!todo.length) console.log('Нет сцен для:', only.join(' '));
   await mkdir(OUT, { recursive: true });
   for (const name of todo) {
+    if (RESUME && (await stat(join(OUT, name + '.webp')).then((st) => st.size > 0, () => false))) { console.log(`${name}  уже есть`); continue; }
     const t = Date.now();
     try {
       const dataUrl = await page.evaluate(async (n, pv, po) => {
         try { return await window.renderScene(n, pv, po); } catch (e) { throw new Error(e.stack || e.message); }
       }, name, PREVIEW, PT_OPTS);
       const buf = Buffer.from(dataUrl.split(',')[1], 'base64');
-      await writeFile(join(OUT, name + '.webp'), buf);
+      // сначала во временный файл, потом переименование: при обрыве питания не останется недописанной картинки
+      await writeFile(join(OUT, name + '.webp.tmp'), buf);
+      await rename(join(OUT, name + '.webp.tmp'), join(OUT, name + '.webp'));
       console.log(`${name}  ${(buf.length / 1024).toFixed(0)} KB  ${Date.now() - t} ms`);
     } catch (e) {
       failed++;
       console.log(`${name}  ОШИБКА: ${e.message.split('\n').slice(0, DEBUG ? 8 : 1).join('\n')}`);
     }
+    if (PAUSE) await new Promise((r) => setTimeout(r, PAUSE));
   }
 } finally {
   await browser.close();
