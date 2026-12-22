@@ -223,7 +223,7 @@ function speakerClock() {
   return spkClock ??= liveTex(1024, 1024, (g) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024);
     g.fillStyle = '#eef3ff'; g.shadowColor = 'rgba(190,210,255,.9)'; g.shadowBlur = 10;
-    const dw = 50, dh = 130, th = 11, gap = 14, colon = 26, y = 494 - dh / 2;   // место цифр на развёртке ткани — спереди
+    const dw = 36, dh = 96, th = 9, gap = 11, colon = 20, y = 494 - dh / 2;   // место цифр на развёртке ткани — спереди
     let x = 520 - (dw * 4 + gap * 2 + colon) / 2;
     [...hhmm().replace(':', '')].forEach((ch, i) => {
       const on = SEG7[+ch] || '', hh = dh / 2;
@@ -232,7 +232,7 @@ function speakerClock() {
       if (on.includes('a')) hz(y); if (on.includes('g')) hz(y + hh); if (on.includes('d')) hz(y + dh);
       if (on.includes('f')) vt(x, y); if (on.includes('b')) vt(x + dw, y); if (on.includes('e')) vt(x, y + hh); if (on.includes('c')) vt(x + dw, y + hh);
       x += dw + gap;
-      if (i === 1) { const cx = x - gap / 2 + colon / 2; g.beginPath(); g.arc(cx, y + dh * 0.32, 7, 0, 2 * PI); g.arc(cx, y + dh * 0.68, 7, 0, 2 * PI); g.fill(); x += colon; }
+      if (i === 1) { const cx = x - gap / 2 + colon / 2; g.beginPath(); g.arc(cx, y + dh * 0.32, 5.5, 0, 2 * PI); g.arc(cx, y + dh * 0.68, 5.5, 0, 2 * PI); g.fill(); x += colon; }
     });
   });
 }
@@ -248,16 +248,19 @@ function prepSpeaker(scene) {
 // часы: на чёрном стекле светится наш циферблат
 function prepWatch(scene) {
   scene.traverse((m) => {
-    if (m.isMesh && m.material.name === 'screen') { const mt = m.material; mt.map = null; mt.color.set(0x000000); mt.emissiveMap = watchFace(); mt.emissive.set(0xffffff); mt.emissiveIntensity = 1; mt.needsUpdate = true; }
+    if (m.isMesh && m.material.name === 'screen') { const mt = m.material; mt.map = null; mt.color.set(0x000000); mt.emissiveMap = watchFace(); mt.emissive.set(0xffffff); mt.emissiveIntensity = 1.25; mt.needsUpdate = true; }
   });
   return scene;
 }
+// зарядка лежит на боку штырями вбок (на штырях она бы не устояла); мышь — графитовая, чтобы не терялась на тёмном подиуме
+const prepCharger = (scene) => { scene.rotation.z = PI / 2; return scene; };
+const prepMouse = (scene) => { scene.traverse((m) => { if (m.isMesh) { m.material.color.set(0x2c2e31); m.material.roughness = 0.42; } }); return scene; };
 // файлы моделей (assets/3d) и подготовка; iPhone, AirPods и повербанк грузятся отдельно — у них своя сборка
 const ITEMS = {
   over: ['headphones.glb'],
   speaker: ['speaker.glb', prepSpeaker],
-  charger: ['charger.glb'],
-  mouse: ['mouse.glb'],
+  charger: ['charger.glb', prepCharger],
+  mouse: ['mouse.glb', prepMouse],
   watch: ['watch.glb', prepWatch],
 };
 
@@ -528,11 +531,11 @@ function initRoom() {
 
   const dev = []; const addDev = (obj, kind, hitR, hy = 0) => { obj.userData.dev = { kind }; if (hitR) { const h = hitBox(hitR); h.position.y = hy; obj.add(h); } dev.push(obj); return obj; };
   addDev(tvG, 'tv');
-  // умная колонка с часами на тумбе (модель загружается ниже; место для нажатия есть сразу — 13 см, чуть крупнее жизни)
+  // умная колонка с часами на тумбе (модель загружается ниже; место для нажатия есть сразу; 17 см — чуть крупнее жизни, чтобы её было видно)
   const st = new THREE.Group(); st.position.set(0.45, 0.68, -RD + 0.26); st.rotation.y = -0.3; sc.add(st); addDev(st, 'speaker', 0.2);
   let ringM = null;
   const stLight = new THREE.PointLight(0x8a6cff, 0, 1.2, 2); stLight.position.set(0.45, 0.82, -RD + 0.32); sc.add(stLight);
-  const waves = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.004, 8, 64), new THREE.MeshBasicMaterial({ color: 0x8f73ff, transparent: true, opacity: 0, toneMapped: false })); m.rotation.x = PI / 2; m.position.set(0.45, 0.745, -RD + 0.26); sc.add(m); return m; });
+  const waves = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.004, 8, 64), new THREE.MeshBasicMaterial({ color: 0x8f73ff, transparent: true, opacity: 0, toneMapped: false })); m.rotation.x = PI / 2; m.position.set(0.45, 0.76, -RD + 0.26); sc.add(m); return m; });
   // торшер у дивана и подвесная лампа над столиком
   const fl = floorLamp(); fl.position.set(-RW + 0.42, 0, -1.9); sc.add(fl); addDev(fl, 'light', 0.3, 1.45);
   const flLight = new THREE.PointLight(0xffd9a8, 0, 0, 2); flLight.position.set(-RW + 0.42, 1.5, -1.9); sc.add(flLight);
@@ -561,7 +564,7 @@ function initRoom() {
   put('ceramic_vase_01', -1.05, 0.39, -0.15, 0, 0.6);
   // колонка и наушники — те же модели, что на витрине (файлы уже в кэше, если витрину успели загрузить)
   const item = (f) => loader.loadAsync(new URL(f, GLB).href);
-  item('speaker.glb').then((g) => { st.add(fit(shadows(prepSpeaker(g.scene)), 0.13)); ringM = g.scene.userData.ring; }).catch((e) => console.warn('speaker', e));
+  item('speaker.glb').then((g) => { st.add(fit(shadows(prepSpeaker(g.scene)), 0.17)); ringM = g.scene.userData.ring; }).catch((e) => console.warn('speaker', e));
   item('headphones.glb').then((g) => { hp.add(fit(shadows(g.scene), 0.2)); }).catch((e) => console.warn('headphones', e));
   const pendMats = [];   // светлые (стеклянные) части плафона — светятся, когда лампа включена
   put('modern_ceiling_lamp_01', 0, RH - 1.17, 0).then((o) => {
