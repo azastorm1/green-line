@@ -184,7 +184,7 @@ window.SCENES = SCENES;
 window.renderScene = async (name, preview = false, opts = {}) => {
   const spec = SCENES[name];
   if (!spec) throw new Error('нет сцены ' + name);
-  const o = { hdri: 'photo_studio_01', rot: 270, env: 0.45, exposure: 1.1, key: 6, keySize: 2.6, keyPos: [-1.1, 4, 1.5], spp: 512, sppA: 256, sppB: 96, shadow: 0.9, budget: 3e6, blur: 3, denoise: true, ...spec.pt, ...opts };
+  const o = { hdri: 'photo_studio_01', rot: 270, env: 0.55, exposure: 1.3, key: 6, keySize: 2.6, keyPos: [-1.1, 4, 1.5], fill: 2.5, fillSize: 2.2, fillPos: [3.2, 1.4, 1.8], spp: 512, sppA: 256, sppB: 96, shadow: 0.9, budget: 3e6, blur: 3, denoise: true, ...spec.pt, ...opts };
   const aspect = spec.aspect ?? 1;
   let W = Math.round(BASE * (aspect >= 1 ? aspect : 1)), H = Math.round(BASE / (aspect >= 1 ? 1 : aspect));
   if (preview) { W = Math.round(W / 2); H = Math.round(H / 2); }
@@ -216,9 +216,11 @@ window.renderScene = async (name, preview = false, opts = {}) => {
   prepMaterials(model);
 
   // софтбокс: большой прямоугольный источник сверху спереди-слева — мягкая тень прямо под предметом, как в предметной съёмке
-  if (o.key > 0) {
-    const kl = new THREE.RectAreaLight(0xffffff, o.key, R * o.keySize, R * o.keySize);
-    kl.position.set(sphere.center.x + o.keyPos[0] * R, sphere.center.y + o.keyPos[1] * R, sphere.center.z + o.keyPos[2] * R);
+  // и заполняющий справа — подсвечивает теневую сторону
+  for (const [i, size, pos] of [[o.key, o.keySize, o.keyPos], [o.fill, o.fillSize, o.fillPos]]) {
+    if (!(i > 0)) continue;
+    const kl = new THREE.RectAreaLight(0xffffff, i, R * size, R * size);
+    kl.position.set(sphere.center.x + pos[0] * R, sphere.center.y + pos[1] * R, sphere.center.z + pos[2] * R);
     kl.lookAt(sphere.center);
     kl.visibleToCameraRays = false;
     scene.add(kl);
