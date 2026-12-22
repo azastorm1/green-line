@@ -1,6 +1,7 @@
 ﻿// Рендер картинок товаров: node render.mjs [имя или начало имени ...]
 // Без аргументов рендерит все сцены из scenes.js в ../../assets/img/p/<имя>.webp
 // PREVIEW=1 — уменьшенные картинки в папку preview/ (для быстрой проверки); DEBUG=1 — подробные ошибки
+// GPU=1 — рендер на видеокарте (быстрее); по умолчанию — программный SwiftShader, он работает везде
 import http from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname, resolve, sep } from 'node:path';
@@ -14,12 +15,15 @@ const OUT = PREVIEW ? join(ROOT, 'preview') : resolve(ROOT, '../../assets/img/p'
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const only = process.argv.slice(2);
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.webp': 'image/webp' };
+const SITE3D = resolve(ROOT, '../../assets/3d');   // модели сайта (витрина) доступны студии по адресу /site3d/…
 const server = http.createServer(async (req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://local').pathname);
-    const file = resolve(join(ROOT, p === '/' ? 'studio.html' : p));
-    if (!file.startsWith(ROOT + sep)) { res.writeHead(403).end(); return; }
+    const site = p.startsWith('/site3d/');
+    const base = site ? SITE3D : ROOT;
+    const file = resolve(join(base, site ? p.slice(8) : p === '/' ? 'studio.html' : p));
+    if (!file.startsWith(base + sep)) { res.writeHead(403).end(); return; }
     const data = await readFile(file);
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' }).end(data);
   } catch { res.writeHead(404).end(); }
@@ -31,7 +35,7 @@ const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: true,
   // NO_SANDBOX=1 — для Linux-серверов, где песочница Chrome недоступна (страница своя, локальная)
-  args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--window-size=800,800'].concat(process.env.NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
+  args: (process.env.GPU === '1' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--window-size=800,800'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--window-size=800,800']).concat(process.env.NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
 });
 let failed = 0;
 try {

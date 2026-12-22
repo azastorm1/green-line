@@ -93,7 +93,7 @@ window.renderScene = async (name, preview = false) => {
   scene.environment = ENV;
   scene.environmentIntensity = spec.env ?? 0.9;
 
-  const model = spec.build();
+  const model = await spec.build();   // настоящие модели (glTF) загружаются асинхронно
   const holder = new THREE.Group();
   holder.add(model);
   holder.rotation.y = THREE.MathUtils.degToRad(spec.rotY ?? 0);
@@ -111,7 +111,7 @@ window.renderScene = async (name, preview = false) => {
 
   // пол: принимает только тень
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(R * 40, R * 40), new THREE.ShadowMaterial({ opacity: spec.shadow ?? 0.14 }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -R * 0.004; ground.receiveShadow = true;   // чуть ниже плоского дна модели — иначе полосы в тени
   scene.add(ground);
 
   // свет: ключевой сверху-слева, заполняющий справа, контровой сзади
