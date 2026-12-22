@@ -2,6 +2,8 @@
 // Без аргументов рендерит все сцены из scenes.js в ../../assets/img/p/<имя>.webp
 // PREVIEW=1 — уменьшенные картинки в папку preview/ (для быстрой проверки); DEBUG=1 — подробные ошибки
 // GPU=1 — рендер на видеокарте (быстрее); по умолчанию — программный SwiftShader, он работает везде
+// PT=1 — трассировка путей на видеокарте (studio-pt.html, WebGPU): реалистичный свет, но минуты на картинку;
+//        PT_OPTS='{"spp":512,"hdri":"studio_small_09"}' — настройки (см. studio-pt.js); OUTDIR=папка — куда класть картинки
 import http from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname, resolve, sep } from 'node:path';
@@ -11,7 +13,9 @@ import puppeteer from 'puppeteer-core';
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PREVIEW = process.env.PREVIEW === '1';
 const DEBUG = process.env.DEBUG === '1';
-const OUT = PREVIEW ? join(ROOT, 'preview') : resolve(ROOT, '../../assets/img/p');
+const PT = process.env.PT === '1';
+const PT_OPTS = process.env.PT_OPTS ? JSON.parse(process.env.PT_OPTS) : {};
+const OUT = process.env.OUTDIR ? resolve(process.env.OUTDIR) : PREVIEW ? join(ROOT, 'preview') : resolve(ROOT, '../../assets/img/p');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const only = process.argv.slice(2);
 
@@ -29,20 +33,21 @@ const server = http.createServer(async (req, res) => {
   } catch { res.writeHead(404).end(); }
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/studio.html`;
+const url = `http://127.0.0.1:${server.address().port}/${PT ? 'studio-pt.html' : 'studio.html'}`;
 
 const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: true,
+  protocolTimeout: 40 * 60e3,   // трассировка одной картинки может идти минуты
   // NO_SANDBOX=1 — для Linux-серверов, где песочница Chrome недоступна (страница своя, локальная)
-  args: (process.env.GPU === '1' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--window-size=800,800'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--window-size=800,800']).concat(process.env.NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
+  args: (PT ? ['--enable-unsafe-webgpu', '--window-size=800,800'] : process.env.GPU === '1' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--window-size=800,800'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--window-size=800,800']).concat(process.env.NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
 });
 let failed = 0;
 try {
   const page = await browser.newPage();
   page.on('console', (m) => {
     const t = m.text();
-    if ((m.type() === 'error' || m.type() === 'warn') && !/GPU stall|favicon|404/.test(t)) console.log('[page]', t);
+    if ((m.type() === 'error' || m.type() === 'warn' || (PT && m.type() === 'log')) && !/GPU stall|favicon|404/.test(t)) console.log('[page]', t);
   });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await page.goto(url);
@@ -54,9 +59,9 @@ try {
   for (const name of todo) {
     const t = Date.now();
     try {
-      const dataUrl = await page.evaluate(async (n, pv) => {
-        try { return await window.renderScene(n, pv); } catch (e) { throw new Error(e.stack || e.message); }
-      }, name, PREVIEW);
+      const dataUrl = await page.evaluate(async (n, pv, po) => {
+        try { return await window.renderScene(n, pv, po); } catch (e) { throw new Error(e.stack || e.message); }
+      }, name, PREVIEW, PT_OPTS);
       const buf = Buffer.from(dataUrl.split(',')[1], 'base64');
       await writeFile(join(OUT, name + '.webp'), buf);
       console.log(`${name}  ${(buf.length / 1024).toFixed(0)} KB  ${Date.now() - t} ms`);
