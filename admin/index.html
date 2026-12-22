@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>GREEN LINE — админка</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b8a5e'/%3E%3Cpath d='M4 16 C8 16 9 8 13.5 8 S18 12 20 9.5' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+
+<!-- ВХОД -->
+<section id="login" hidden>
+  <form id="loginForm" class="card login">
+    <div class="logo"><span class="mk"></span>GREEN LINE <small>админка</small></div>
+    <label class="f"><span>Пароль</span><input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="btn pri" type="submit">Войти</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+</section>
+
+<!-- РАБОЧАЯ ОБЛАСТЬ -->
+<section id="app" hidden>
+  <header class="top">
+    <div class="logo"><span class="mk"></span>GREEN LINE <small>админка</small></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="products" class="on">Товары</button>
+      <button data-tab="orders">Заказы <b id="ordersBadge" class="badge" hidden></b></button>
+      <button data-tab="show">Витрина</button>
+      <button data-tab="settings">Настройки</button>
+    </nav>
+    <a class="btn ghost sm" href="../" target="_blank" rel="noopener">Открыть сайт ↗</a>
+  </header>
+
+  <!-- Товары -->
+  <main id="t-products" class="tab">
+    <div class="bar">
+      <input id="q" type="search" placeholder="Поиск: название, бренд, артикул…">
+      <select id="fCat"></select>
+      <label class="chk"><input id="fHidden" type="checkbox"> только скрытые</label>
+      <button class="btn pri" id="addProduct">+ Товар</button>
+    </div>
+    <p class="muted" id="pCount"></p>
+    <div id="plist" class="plist"></div>
+  </main>
+
+  <!-- Заказы -->
+  <main id="t-orders" class="tab" hidden>
+    <div class="bar">
+      <div class="chips" id="oFilter">
+        <button data-s="" class="on">Все</button><button data-s="new">Новые</button><button data-s="work">В работе</button><button data-s="done">Выполнены</button><button data-s="cancel">Отменены</button>
+      </div>
+      <button class="btn ghost" id="oRefresh">Обновить</button>
+    </div>
+    <p class="muted">Заказ появляется здесь, когда покупатель нажал «Оформить» на сайте. Сообщение в Telegram он мог и не отправить — номер заказа (GL-…) есть в начале его сообщения.</p>
+    <div id="olist" class="olist"></div>
+  </main>
+
+  <!-- Витрина -->
+  <main id="t-show" class="tab" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h2>Главная страница</h2>
+        <label class="f"><span>Товар в тёмном блоке на главной</span><select id="sFeatured"></select></label>
+        <label class="f"><span>Станция в 3D-комнате «Станция с Алисой»</span><select id="sStation"></select></label>
+        <p class="muted">3D-витрина первого экрана (телефон, наушники, часы…) — это 3D-модели, их меняет разработчик.</p>
+        <button class="btn pri" id="saveShow">Сохранить</button>
+      </div>
+      <div class="card">
+        <h2>Порядок категорий</h2>
+        <div id="catList" class="catlist"></div>
+        <div class="row"><input id="newCat" placeholder="Новая категория"><button class="btn ghost" id="addCat">Добавить</button></div>
+        <button class="btn pri" id="saveCats">Сохранить порядок</button>
+      </div>
+      <div class="card wide">
+        <h2>Новинки <small class="muted" id="newCount"></small></h2>
+        <p class="muted">Эти товары показываются в ленте «Новинки» и с пометкой «Новинка». Отметить товар можно и в его карточке.</p>
+        <div class="row"><input id="newQ" type="search" placeholder="Найти товар, чтобы добавить в новинки…" list="newDl"><datalist id="newDl"></datalist><button class="btn ghost" id="newAdd">Добавить</button></div>
+        <div id="newList" class="newlist"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Настройки -->
+  <main id="t-settings" class="tab" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h2>Магазин</h2>
+        <label class="f"><span>Telegram для заказов (юзернейм без @)</span><input id="sTg" maxlength="32"></label>
+        <label class="f"><span>Адрес (в подвале сайта)</span><input id="sAddr" maxlength="200"></label>
+        <label class="f"><span>Телефон (в подвале сайта)</span><input id="sPhone" maxlength="60"></label>
+        <button class="btn pri" id="saveShop">Сохранить</button>
+      </div>
+      <div class="card">
+        <h2>Пароль админки</h2>
+        <label class="f"><span>Новый пароль (не короче 10 символов)</span><input id="pw1" type="password" autocomplete="new-password"></label>
+        <label class="f"><span>Ещё раз</span><input id="pw2" type="password" autocomplete="new-password"></label>
+        <button class="btn pri" id="savePw">Сменить пароль</button>
+        <hr>
+        <button class="btn ghost" id="logout">Выйти из админки</button>
+      </div>
+      <div class="card wide">
+        <h2>Запасная копия каталога</h2>
+        <p class="muted">Если база недоступна, сайт показывает товары из файла assets/products.js. Скачайте актуальный файл и передайте разработчику, чтобы запасная копия не отставала.</p>
+        <button class="btn ghost" id="exportJs">Скачать products.js</button>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- КАРТОЧКА ТОВАРА -->
+<div class="modal" id="editor" hidden>
+  <form class="sheet" id="pForm" novalidate>
+    <header class="sh"><h2 id="eTitle">Товар</h2><button type="button" class="x" data-close aria-label="Закрыть">×</button></header>
+    <div class="sb">
+      <div class="grid3">
+        <label class="f w2"><span>Название *</span><input id="eName" maxlength="200" required></label>
+        <label class="f"><span>Бренд</span><input id="eBrand" maxlength="60" list="brandDl"><datalist id="brandDl"></datalist></label>
+        <label class="f"><span>Категория *</span><select id="eCat"></select></label>
+        <label class="f w2"><span>Пометка под названием</span><input id="eNote" maxlength="300" placeholder="например: Активное шумоподавление"></label>
+        <label class="f"><span>Цена, сум (пусто — «по запросу»)</span><input id="ePrice" inputmode="numeric" placeholder="по запросу"></label>
+        <label class="chk"><input id="eFrom" type="checkbox"> цена «от»</label>
+        <label class="chk"><input id="eNew" type="checkbox"> новинка</label>
+        <label class="chk"><input id="eHidden" type="checkbox"> скрыть с сайта</label>
+      </div>
+      <h3>Варианты <small class="muted">(цвет, модель телефона…; у каждого — своё фото и артикул)</small></h3>
+      <div id="vlist" class="vlist"></div>
+      <button type="button" class="btn ghost" id="addVar">+ Вариант</button>
+      <details class="more"><summary>Дополнительно</summary>
+        <div class="grid3">
+          <label class="f"><span>ID товара (латиница, для адреса страницы)</span><input id="eId" maxlength="60" pattern="[a-z0-9][a-z0-9-]*"></label>
+          <label class="f"><span>Порядок в каталоге (меньше — выше)</span><input id="eSort" inputmode="numeric"></label>
+        </div>
+      </details>
+      <p class="err" id="eErr" role="alert"></p>
+    </div>
+    <footer class="sf">
+      <button type="button" class="btn danger" id="eDel">Удалить товар</button>
+      <span class="sp"></span>
+      <button type="button" class="btn ghost" data-close>Отмена</button>
+      <button type="submit" class="btn pri" id="eSave">Сохранить</button>
+    </footer>
+  </form>
+</div>
+
+<!-- ФОТО: убрать фон -->
+<div class="modal" id="photo" hidden>
+  <div class="sheet sm">
+    <header class="sh"><h2>Фото варианта</h2><button type="button" class="x" data-close aria-label="Закрыть">×</button></header>
+    <div class="sb">
+      <div class="prev"><div class="pv dark"><canvas id="pvD" width="450" height="450"></canvas></div><div class="pv light"><canvas id="pvL" width="450" height="450"></canvas></div></div>
+      <p class="muted" id="phStatus"></p>
+      <div class="grid3">
+        <label class="chk"><input id="phCut" type="checkbox" checked> убрать фон</label>
+        <label class="chk"><input id="phShadow" type="checkbox" checked> тень</label>
+        <label class="f"><span>Размер предмета</span><input id="phFill" type="range" min="0.55" max="0.98" step="0.01" value="0.82"></label>
+      </div>
+    </div>
+    <footer class="sf"><span class="sp"></span><button type="button" class="btn ghost" data-close>Отмена</button><button type="button" class="btn pri" id="phOk" disabled>Готово</button></footer>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script src="admin.js?v=1"></script>
+</body>
+</html>

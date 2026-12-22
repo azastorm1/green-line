@@ -12,8 +12,10 @@ const SHOP = {
   phone: '[ТЕЛЕФОН]',                   // подвал
   featured: 'max-headphones',           // id товара для тёмного блока на главной
   station: 'yandex-mini3',              // id Станции в 3D-комнате «Станция с Алисой»
-  newCount: 12                          // сколько последних товаров (по номеру артикула) считать новинками
+  newCount: 12                          // сколько последних товаров (по номеру артикула) считать новинками, если отметок «Новинка» нет
 };
+// если товары пришли из базы (assets/data.js), настройки из админки важнее значений выше
+if (window.GL_SHOP) ['featured', 'station', 'telegram', 'address', 'phone'].forEach(k => { const v = window.GL_SHOP[k]; if (typeof v === 'string' && v.trim()) SHOP[k] = v.trim(); });
 const MAX_CHIPS = 4;   // у товаров с бо́льшим числом вариантов в карточке — выпадающий список
 const IMG = document.currentScript ? new URL('img/p/', document.currentScript.src).href : 'assets/img/p/';
 
@@ -198,8 +200,10 @@ P.forEach((p, idx) => {
     const m = /(\d+)/.exec(v.code); if (m) p._n = Math.max(p._n, +m[1]);
   });
 });
-// новинки — товары с самыми большими номерами артикула (новые строки таблицы)
-const NEW = new Set(P.slice().sort((a, b) => b._n - a._n).slice(0, SHOP.newCount).map(p => p.id));
+// новинки — отмеченные в админке; если отметок нет (товары из products.js) — товары с самыми большими номерами артикула
+const NEW = P.some(p => typeof p.isNew === 'boolean')
+  ? new Set(P.filter(p => p.isNew).map(p => p.id))
+  : new Set(P.slice().sort((a, b) => b._n - a._n).slice(0, SHOP.newCount).map(p => p.id));
 const countIn = c => P.filter(p => p.cat === c).length;
 
 const priceOf = (p, v) => v.price != null ? v.price : p.price;
@@ -210,7 +214,7 @@ const fromFmt = (s, l = S.lang) => tl(l, 'from_fmt').replace('{x}', s);
 const priceText = (p, v, l = S.lang) => { const pr = priceOf(p, v); return pr == null ? tl(l, 'on_request') : fromOf(p, v) ? fromFmt(money(pr, l), l) : money(pr, l); };
 const label = (p, v) => (p.brand ? p.brand + ' ' : '') + p.name + (v && v.name ? ', ' + v.name : '');
 const title = p => (p.brand ? p.brand + ' ' : '') + p.name;
-const imgOf = v => IMG + v.img + '.webp';
+const imgOf = v => /^https?:\/\//.test(v.img) ? v.img : IMG + v.img + '.webp';
 const catName = (c, l = S.lang) => l === 'ru' ? c : ((CAT_T[c] || {})[l] || c);
 const cur = p => { const i = chosen[p.id] | 0; return p.v[i] ? i : 0; };
 
@@ -367,9 +371,13 @@ const lineSum = l => { const pr = priceOf(l.p, l.v); return pr == null ? null : 
 const sumText = (l, lang = S.lang) => { const s = lineSum(l); return s == null ? tl(lang, 'on_request') : fromOf(l.p, l.v) ? fromFmt(money(s, lang), lang) : money(s, lang); };
 function cartTotal(ls) { const r = { sum: 0, known: 0, unknown: 0, from: false }; ls.forEach(l => { const s = lineSum(l); if (s == null) { r.unknown++; return; } r.known++; r.sum += s; if (fromOf(l.p, l.v)) r.from = true; }); return r; }
 function totalText(r, lang = S.lang) { if (!r.known) return tl(lang, 'total_unknown'); const m = money(r.sum, lang); return (r.from ? fromFmt(m, lang) : m) + (r.unknown ? tl(lang, 'plus_unknown') : ''); }
+// номер заказа (GL-…): один на текущее содержимое корзины; при изменении корзины — новый
+const DBX = window.GL_DB && window.GL_DB.url ? window.GL_DB : null;
+let orderNum = null; const sentNums = new Set();
+const curNum = () => orderNum || (orderNum = 'GL-' + Date.now().toString(36).slice(-5).toUpperCase() + Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0'));
 // текст заказа всегда по-русски: его читает менеджер
 function orderText() {
-  const ls = cartLines(), out = ['Здравствуйте! Хочу оформить заказ на сайте ' + SHOP.name + ':', ''];
+  const ls = cartLines(), out = ['Здравствуйте! Хочу оформить заказ' + (DBX ? ' №' + curNum() : '') + ' на сайте ' + SHOP.name + ':', ''];
   ls.forEach((l, i) => out.push((i + 1) + '. ' + label(l.p, l.v) + ' (арт. ' + l.v.code + ') × ' + l.q + (lineSum(l) == null ? '' : ' — ' + sumText(l, 'ru'))));
   const r = cartTotal(ls); out.push('');
   if (r.known) out.push('Итого: ' + totalText(r, 'ru'));
@@ -380,7 +388,7 @@ function orderText() {
 // «Оформить» — обычная ссылка с актуальным текстом: её не блокируют ни защита от всплывающих окон, ни встроенные браузеры приложений
 function updateOrderLink() { if (tgReady) $('#cartOrder').href = 'https://t.me/' + tg + '?text=' + encodeURIComponent(orderText()); }
 function updateBadge() { const n = Object.values(cart).reduce((a, q) => a + q, 0), b = $('#cartN'); b.textContent = n || ''; b.dataset.n = n; }
-function saveCart() { store.set('cart', cart); updateBadge(); if (curView === 'cart') renderCart(); else updateOrderLink(); }
+function saveCart() { orderNum = null; store.set('cart', cart); updateBadge(); if (curView === 'cart') renderCart(); else updateOrderLink(); }
 function addCart(code, q = 1, from = null, silent = false) {
   const r = byCode[code]; if (!r) return; cart[code] = Math.min(99, (cart[code] || 0) + q); saveCart();
   if (from && !S.rm) fly(from); else bumpCart(); if (!silent) toast(t('added') + ': ' + label(r.p, r.v));
@@ -405,9 +413,22 @@ $('#cNote').oninput = updateOrderLink;
 $('#cartOrder').onclick = e => {
   if (!tgReady) { e.preventDefault(); return; }
   updateOrderLink();
+  saveOrder();
   // копия текста в буфер — на случай, если приложение Telegram не подставит его само
   try { navigator.clipboard.writeText(orderText()).then(() => { $('#cartHint').textContent = t('copied'); }, () => {}); } catch (err) { /* ссылка всё равно откроется */ }
 };
+
+// заказ — в базу (видно в админке как «оформлен на сайте»); не ждём ответа, чтобы не задерживать переход в Telegram
+function saveOrder() {
+  if (!DBX) return; const num = curNum(); if (sentNums.has(num)) return; sentNums.add(num);
+  const ls = cartLines(); if (!ls.length) return; const r = cartTotal(ls);
+  const body = { num, lang: S.lang, comment: $('#cNote').value.trim().slice(0, 1000), total: r.known ? r.sum : null, unpriced: r.unknown > 0,
+    items: ls.slice(0, 60).map(l => ({ code: l.v.code, id: l.p.id, name: label(l.p, l.v), qty: l.q, price: priceOf(l.p, l.v), from: fromOf(l.p, l.v) })) };
+  try {
+    fetch(DBX.url + '/rest/v1/orders', { method: 'POST', keepalive: true,
+      headers: { apikey: DBX.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) }).catch(() => {});
+  } catch (e) { /* заказ всё равно уйдёт сообщением в Telegram */ }
+}
 
 /* ================= МАРШРУТЫ ================= */
 let curView = '';
