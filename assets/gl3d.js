@@ -264,7 +264,7 @@ function initHero() {
     const it = fit(shadows(obj), d.size);
     const b = new THREE.Box3().setFromObject(it, true), s = b.getSize(V());
     u.sh.scale.set(Math.max(s.x, s.z) * 1.25, Math.max(s.x, s.z) * 1.25, 1);
-    u.top = d.h + s.y * 0.5; u.item = it; u.appear = S.rm ? 1 : 0; it.scale.setScalar(0.001);
+    u.top = d.h + s.y * 0.5; u.item = it; u.appear = S.rm ? 1 : 0; it.scale.setScalar(S.rm ? 1 : 0.001);   // без анимации — сразу в полный размер
     u.turn.add(it);
   }
   HERO_OBJ.forEach((d, i) => { if (PROC[d.key]) place(i, PROC[d.key]()); });
@@ -436,13 +436,15 @@ function initRoom() {
   Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 20 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
 
   // пол, стены, плинтусы
-  const floorM = pbr('herringbone_parquet', [3, 2.5], { color: 0xf2e6d8 });
-  const floor = rmesh(new THREE.PlaneGeometry(RW * 2, RD * 2), floorM, 0, 0, 0, sc); floor.rotation.x = -PI / 2; floor.castShadow = false;
+  // пол тянется на 1.5 м вперёд за срез комнаты — чтобы в вертикальном экране внизу не было пустой полосы
+  const floorM = pbr('herringbone_parquet', [3, 3.25], { color: 0xf2e6d8 });
+  const floor = rmesh(new THREE.PlaneGeometry(RW * 2, RD * 2 + 1.5), floorM, 0, 0, 0.75, sc); floor.rotation.x = -PI / 2; floor.castShadow = false;
   // крашеные стены: ровный цвет и лёгкий рельеф штукатурки
   const wallM = (rx) => new THREE.MeshStandardMaterial({ color: 0xeeebe4, roughness: 0.92, normalMap: roomTex('white_plaster_02_nor_gl', [rx, 1.4]), normalScale: new THREE.Vector2(0.35, 0.35) });
   const back = rmesh(new THREE.PlaneGeometry(RW * 2, RH), wallM(3), 0, RH / 2, -RD, sc); back.castShadow = false;
   const left = rmesh(new THREE.PlaneGeometry(RD * 2, RH), wallM(2.5), -RW, RH / 2, 0, sc); left.rotation.y = PI / 2; left.castShadow = false;
   const right = rmesh(new THREE.PlaneGeometry(RD * 2, RH), wallM(2.5), RW, RH / 2, 0, sc); right.rotation.y = -PI / 2; right.castShadow = false;
+  const ceil = rmesh(new THREE.PlaneGeometry(RW * 2, RD * 2), new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.95 }), 0, RH, 0, sc); ceil.rotation.x = PI / 2; ceil.castShadow = false;
   const trimM = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.5 });
   rmesh(new THREE.BoxGeometry(RW * 2, 0.08, 0.015), trimM, 0, 0.04, -RD + 0.0075, sc);
   [-1, 1].forEach((s) => { const b = rmesh(new THREE.BoxGeometry(RD * 2, 0.08, 0.015), trimM, s * (RW - 0.0075), 0.04, 0, sc); b.rotation.y = PI / 2; });
