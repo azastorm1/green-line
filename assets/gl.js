@@ -7,7 +7,7 @@
 // ---------- НАСТРОЙКИ МАГАЗИНА ----------
 const SHOP = {
   name: 'GREEN LINE',
-  telegram: 'user4013530',              // юзернейм Telegram без @, куда приходят заказы
+  telegram: 'azastorm',                 // юзернейм Telegram без @, куда приходят заказы
   address: '[АДРЕС МАГАЗИНА], Ташкент', // подвал
   phone: '[ТЕЛЕФОН]',                   // подвал
   featured: 'max-headphones',           // id товара для тёмного блока на главной

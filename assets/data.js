@@ -10,7 +10,7 @@ const DB = {
   url: 'https://qkzeocdzpvdxusicmcwb.supabase.co',
   key: 'sb_publishable_iKBH32RV3SiVrGjqP2Sf1Q_sxG6DHKr'   // публичный ключ (только чтение витрины и отправка заказов — так настроена база)
 };
-const V = { products: 8, gl: 6, gl3d: 2 };
+const V = { products: 8, gl: 7, gl3d: 2 };
 const base = document.currentScript.src;
 window.GL_DB = DB;   // gl.js записывает в базу оформленные заказы
 
